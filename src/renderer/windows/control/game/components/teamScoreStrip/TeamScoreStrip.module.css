@@ -1,0 +1,61 @@
+.strip {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 0 8px 8px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 14px 10px;
+  overflow: hidden;
+  background: var(--color-panel-blue);
+}
+
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+}
+
+.info {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.name {
+  overflow: hidden;
+  font: var(--font-subheadline);
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score {
+  font: var(--font-control-team-score);
+  font-variant-numeric: tabular-nums;
+}
+
+.buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.menu {
+  position: fixed;
+  z-index: 50;
+  padding: 4px;
+  border: 1px solid var(--color-separator);
+  border-radius: 6px;
+  background: var(--color-control-background);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+}

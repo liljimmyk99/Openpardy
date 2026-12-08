@@ -1,0 +1,54 @@
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  overflow: auto;
+  text-align: center;
+}
+
+.icon {
+  color: var(--color-gold);
+  font-size: 56px;
+  line-height: 1;
+}
+
+.title {
+  margin: 0;
+  font: var(--font-title);
+}
+
+.body {
+  margin: 0;
+  color: var(--color-muted-text);
+  font: var(--font-title3);
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.tips {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 8px;
+  background: var(--color-panel-blue);
+  list-style: none;
+  text-align: left;
+}
+
+.tip {
+  display: flex;
+  gap: 10px;
+  font: var(--font-body);
+  line-height: 1.4;
+}
+
+.check {
+  color: var(--color-gold);
+  font-weight: 700;
+}

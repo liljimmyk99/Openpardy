@@ -17,8 +17,9 @@ a **Control** window, the room watches the **Display** window on a TV or project
 buzz in from their phones through a web page the app serves on your network. No accounts, no
 backend, no internet needed.
 
-> **Status: early port.** The app builds and opens an empty Control window on all three
-> platforms. Game features arrive phase by phase; see [`PORTING.md`](PORTING.md) for the plan
+> **Status: early port.** You can host a game with the built-in boards on the Control and
+> Display windows, with buzzers off. Phones, the board editor, sounds and menus arrive phase by
+> phase; see [`PORTING.md`](PORTING.md) for the plan
 > and the parity checklist. Until then, use Macpardy on a Mac.
 
 ## Contents
@@ -26,6 +27,7 @@ backend, no internet needed.
 - [Requirements](#requirements)
 - [Build and run](#build-and-run)
 - [Project layout](#project-layout)
+- [Keyboard shortcuts](#keyboard-shortcuts)
 - [Documentation](#documentation)
 - [License](#license)
 
@@ -83,6 +85,27 @@ tests/e2e/     Playwright tests against the built app
 
 The layering is enforced by ESLint and separate tsconfigs. [`AGENTS.md`](AGENTS.md) has the
 full conventions.
+
+## Keyboard shortcuts
+
+During a game the Control window takes these keys (⌘ on macOS, Ctrl on Windows and Linux).
+They are defined once in `src/core/shortcuts/catalog.ts`; the app menus take them over later.
+
+| Keys | Action |
+|---|---|
+| Arrow keys | Move the board highlight (shown on the Display too) |
+| Return / Space | Open the highlighted clue |
+| ⌘B / Ctrl+B | Return to Board |
+| ⌘→ / Ctrl+Right | Next Round |
+| ⌘F / Ctrl+F | Final Openpardy |
+| ⌘R / Ctrl+R | Reveal Answer |
+| ⌘D / Ctrl+D | Show Display |
+| ⌘T / Ctrl+T | Start / pause the timer |
+| ⌘← / Ctrl+Left | Reset the timer |
+| ⌘− / Ctrl+− | Timer −5 s |
+| ⌘+ / Ctrl++ | Timer +5 s |
+| ⌘Z / Ctrl+Z | Undo score change |
+| ⇧⌘Z / Ctrl+Shift+Z | Redo score change |
 
 ## Documentation
 

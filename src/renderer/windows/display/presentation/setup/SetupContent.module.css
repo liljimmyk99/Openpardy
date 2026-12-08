@@ -1,0 +1,45 @@
+.root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 0 40px;
+}
+
+.title {
+  margin: 0;
+  font: var(--font-title);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.row {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+.chip {
+  min-width: 200px;
+  box-sizing: border-box;
+  padding: 16px 24px;
+  border: 3px solid;
+  border-radius: 14px;
+  background: var(--color-panel-blue);
+  text-align: center;
+}
+
+.name {
+  display: block;
+  overflow: hidden;
+  font: var(--font-title1);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

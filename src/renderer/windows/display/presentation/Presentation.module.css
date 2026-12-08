@@ -1,0 +1,35 @@
+.root {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  background: var(--color-board-blue);
+  color: var(--color-foreground);
+}
+
+.content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* Shared by the clue, answer, Daily Double and Final screens. */
+.cluePanel {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding: 32px 0;
+  background: var(--color-clue-background);
+}
+
+.bigText {
+  margin: 0;
+  padding: 0 60px;
+  font: var(--font-clue);
+  text-align: center;
+  white-space: pre-wrap;
+}

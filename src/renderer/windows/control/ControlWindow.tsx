@@ -1,21 +1,18 @@
 import { useAppView } from '../../hooks/useApp'
-import { t } from '../../i18n/t'
 import { log } from '../../logging/log'
 import { LogProvider } from '../../logging/LogContext'
-import { fontSize, spacing } from '../../theme/theme'
-import styles from './ControlWindow.module.css'
+import { ControlView } from './game/ControlView'
+import { LaunchScreen } from './launch/LaunchScreen'
+import { Walkthrough } from './walkthrough/Walkthrough'
 
-/** The host's Control window. The launch screen and game screens arrive with #4's UI work. */
+/** The host's window (Macpardy's `control` scene): the launch screen, then the game. */
 export function ControlWindow() {
   const view = useAppView()
+  if (view === undefined) return null
   return (
     <LogProvider logger={log.control}>
-      <main className={styles['root']} style={{ padding: spacing.large }}>
-        <h1 className={styles['title']} style={{ fontSize: fontSize.title }}>
-          {t('app.name')}
-        </h1>
-        {view !== undefined && <p data-phase={view.game.phase} />}
-      </main>
+      {view.hasSelectedGame ? <ControlView view={view} /> : <LaunchScreen view={view} />}
+      {view.walkthroughPresented && !view.hasSelectedGame && <Walkthrough />}
     </LogProvider>
   )
 }

@@ -436,7 +436,7 @@ below are under `renderer/windows/` unless they start with `components/`.
 | Swift | Openpardy |
 |---|---|
 | `ControlView` (+ `+Extension`) | `control/game/ControlView.tsx` |
-| `ControlViewContent` | `control/game/components/ControlPhaseContent.tsx` |
+| `ControlViewContent` | `PhaseContent` in `control/game/ControlView.tsx` |
 | `ControlToolbar` | `control/game/components/ControlToolbar.tsx` |
 | `SoundMenu` | `control/game/components/SoundMenu.tsx` |
 | `BuzzerStatusButton` (+ `BuzzerPopoverContent`, `BuzzerPhoneRow`, `+Extension`) | `control/game/components/buzzerStatus/` |
@@ -455,16 +455,16 @@ below are under `renderer/windows/` unless they start with `components/`.
 | Swift | Openpardy |
 |---|---|
 | `WaitingForGameView` | `display/WaitingForGame.tsx` |
-| `PresentationView` (+ `+Extension.phaseContent`, `buzzerJoinContent`) | `display/Presentation.tsx` |
-| `BoardView` (+ `BoardGrid`, `BoardView+Intro`, `CategoryColumnView`, `QuestionTileView`) | `display/board/` |
-| `QuestionView` (+ `QuestionContent`, `QuestionClue`, `QuestionHeading`, `QuestionImageDisplay`) | `display/question/` |
-| `AnswerView` (+ `AnswerContent`, `AnswerResponse`) | `display/answer/` |
-| `DailyDoubleView` (+ `DailyDoubleContent`, `DailyDoubleFlash`, `DailyDoubleTitle`, `DailyDoubleMotion`) | `display/dailyDouble/` |
-| `FinalMacpardyView` (+ `Header`, `Content`, `Category`, `Question`, `Answer`, `TeamReveal`, `PhaseContent`) | `display/final/` |
-| `ScoreboardView` (+ `ScoreboardContent`, `TeamScoreView`, `TeamScoreContent`) | `display/scoreboard/` |
-| `TimerView` (+ `CountdownView`, `CountdownContent`, `CountdownText`) | `display/timer/` |
-| `SetupPhase/SetupPhaseContent` (+ `DisplayBuzzerJoinPanel`, `DisplayTeamConnectionRow`) | `display/setup/` |
-| `JoinScreen/JoinScreenContent` | `display/joinScreen/JoinScreen.tsx` |
+| `PresentationView` (+ `+Extension.phaseContent`, `buzzerJoinContent`) | `display/presentation/Presentation.tsx` |
+| `BoardView` (+ `BoardGrid`, `BoardView+Intro`, `CategoryColumnView`, `QuestionTileView`) | `display/presentation/board/` |
+| `QuestionView` (+ `QuestionContent`, `QuestionClue`, `QuestionHeading`, `QuestionImageDisplay`) | `display/presentation/question/` |
+| `AnswerView` (+ `AnswerContent`, `AnswerResponse`) | `display/presentation/answer/` |
+| `DailyDoubleView` (+ `DailyDoubleContent`, `DailyDoubleFlash`, `DailyDoubleTitle`, `DailyDoubleMotion`) | `display/presentation/dailyDouble/` |
+| `FinalMacpardyView` (+ `Header`, `Content`, `Category`, `Question`, `Answer`, `TeamReveal`, `PhaseContent`) | `display/presentation/final/` |
+| `ScoreboardView` (+ `ScoreboardContent`, `TeamScoreView`, `TeamScoreContent`) | `display/presentation/scoreboard/` |
+| `TimerView` (+ `CountdownView`, `CountdownContent`, `CountdownText`) | `display/presentation/timer/` |
+| `SetupPhase/SetupPhaseContent` (+ `DisplayBuzzerJoinPanel`, `DisplayTeamConnectionRow`) | `display/presentation/setup/` |
+| `JoinScreen/JoinScreenContent` | `display/presentation/joinScreen/JoinScreen.tsx` |
 
 **Editor window**
 
@@ -600,6 +600,11 @@ reconstructs that session; settings persist and clamp.
 - `SoundPlayer`, `BoardOpenCoordinator` (Import, Open Recent, Finder/argv open, Play/Edit,
   "end current game?"), auto-save debounce and resume.
 
+Issue #4 split this phase: the Sound menu, `SoundPlayer` and Display animations moved to #7,
+and `BoardOpenCoordinator` (Import, Open Recent, OS open) and the app menus to #8. Main
+already emits sound cues, and each window handles its game shortcuts from the catalog until
+the menus take them over.
+
 **Exit (milestone A):** a full three-round game with buzzers off can be hosted on each OS;
 kill-and-resume works; checklist sections 1, 3, 5 (non-buzzer rows) ticked.
 
@@ -695,9 +700,9 @@ one is possible.
 
 ### Running a game
 - [ ] Control toolbar: round title + progress, Buzzers (hidden when off), Show Display, Final, Next Round, Sound menu, Shortcuts button, Return to Board on clues
-- [ ] Setup: up to 6 team cards (rename ≤ 100 chars, color swatch, remove, Add Team), Start Game
-- [ ] Board: click or arrows + Return/Space; highlight skips played tiles and shows on Display; mouse hover moves it; DD badge and picture marker host-only
-- [ ] Daily Double: team picker, wager, quick wagers, Show Question; default wager max(value, 1000)
+- [x] Setup: up to 6 team cards (rename ≤ 100 chars, color swatch, remove, Add Team), Start Game
+- [x] Board: click or arrows + Return/Space; highlight skips played tiles and shows on Display; mouse hover moves it; DD badge and picture marker host-only
+- [x] Daily Double: team picker, wager, quick wagers, Show Question; default wager max(value, 1000)
 - [ ] Question: clue tile, host-only response, Reveal Answer (⌘R), first buzz + response dots, timer ring with start/pause (⌘T), reset (⌘←), ±5 s (⌘−/⌘+), Return to Board (⌘B)
 - [ ] Scoring: correct/wrong for value or wager; ±100/±200 with no clue; reset via context menu; wrong locks out that team and re-arms others; correct stops buzzers; DD/Final never touch buzzers
 - [ ] Response timer: question timer pauses on buzz, 5 s (setting), wrong resumes question timer, correct leaves it stopped, reveal/return cancels, nothing auto-scored

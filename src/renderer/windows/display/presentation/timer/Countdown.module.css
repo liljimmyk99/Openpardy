@@ -1,0 +1,5 @@
+.countdown {
+  color: var(--color-gold);
+  font: var(--font-timer);
+  font-variant-numeric: tabular-nums;
+}

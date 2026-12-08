@@ -1,0 +1,166 @@
+.root {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  gap: 8px;
+  padding: 8px;
+}
+
+.teams {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.grid {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-auto-rows: 1fr;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  overflow: auto;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px 20px 20px;
+  background: var(--color-tile-blue);
+}
+
+.bar {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  color: var(--color-muted-text);
+  font: var(--font-caption);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.nameInput {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--color-panel-blue);
+  color: var(--color-foreground);
+  font: var(--font-title2);
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.nameInput:focus {
+  border-color: var(--color-gold);
+  outline: none;
+}
+
+.swatches {
+  display: flex;
+  gap: 8px;
+}
+
+.swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.swatch.selected {
+  box-shadow: 0 0 0 2px var(--color-foreground);
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+.cardFooter {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+}
+
+.addTeam {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px dashed var(--color-tile-hover);
+  background: transparent;
+  color: var(--color-foreground);
+  font: var(--font-headline);
+  cursor: pointer;
+}
+
+.addTeam:hover {
+  background: rgb(255 255 255 / 4%);
+}
+
+.addIcon {
+  color: var(--color-gold);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.side {
+  display: flex;
+  width: 380px;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidePanel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.noBuzzers {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.noBuzzersIcon {
+  color: var(--color-muted-text);
+  font-size: 40px;
+}
+
+.message {
+  font: var(--font-headline);
+  font-size: 15px;
+}
+
+.hint {
+  color: var(--color-muted-text);
+  font: var(--font-callout);
+  font-size: 13px;
+  line-height: 1.4;
+}

@@ -1,0 +1,54 @@
+.heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  color: var(--color-gold);
+  font: var(--font-large-title);
+  font-weight: 800;
+}
+
+.category {
+  font: var(--font-title1);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.box {
+  max-width: 640px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--color-control-background);
+}
+
+.excluded {
+  opacity: 0.55;
+}
+
+.team {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.status {
+  color: var(--color-muted-text);
+  font: var(--font-caption);
+}
+
+.wager {
+  width: 120px;
+}

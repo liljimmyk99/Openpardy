@@ -298,6 +298,7 @@
   "display.setup.buzzer.scan": "Scan to grab a buzzer",
   "display.setup.team.connected": "Connected",
   "display.setup.team.not_connected": "Not connected",
+  "display.setup.title": "Openpardy!",
   "display.setup.waiting": "Waiting to start game...",
   "display.team.disconnected": "Disconnected",
   "display.waiting_for_game": "Waiting for the host to start a game…",

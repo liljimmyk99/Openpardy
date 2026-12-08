@@ -1,0 +1,13 @@
+.root {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  background: var(--color-board-blue);
+}
+
+.content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}

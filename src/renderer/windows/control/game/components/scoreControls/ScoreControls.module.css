@@ -1,0 +1,49 @@
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--color-control-background);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.name {
+  flex: 1;
+  font: var(--font-body);
+  font-weight: 600;
+}
+
+.score {
+  font: var(--font-title3);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.wager {
+  color: var(--color-gold);
+  font: var(--font-caption);
+  font-size: 11px;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.answer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.answerText {
+  flex: 1;
+  font: var(--font-body);
+}
