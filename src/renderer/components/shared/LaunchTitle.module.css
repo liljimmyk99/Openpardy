@@ -1,0 +1,8 @@
+.title {
+  margin: 0;
+  padding: 18px 48px;
+  background: var(--color-tile-blue);
+  color: var(--color-gold);
+  font: var(--font-launch-title);
+  text-shadow: 3px 3px 0 var(--color-shadow);
+}

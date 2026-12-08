@@ -46,6 +46,8 @@ pnpm format         # Prettier: rewrite files (format:check only checks, as CI d
 pnpm test           # Vitest unit tests
 pnpm test:e2e       # Playwright against the built app
 pnpm dist           # electron-builder: dmg / nsis / AppImage into dist/
+pnpm import:strings ../Macpardy/Macpardy/Localizable.xcstrings   # merge Macpardy strings
+pnpm import:colors ../Macpardy/Macpardy/Assets.xcassets          # regenerate color tokens
 ```
 
 Run `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` before saying a change works. If you can't

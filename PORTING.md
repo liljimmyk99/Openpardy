@@ -307,7 +307,7 @@ Nested private types move with their parent unless listed.
 
 | Swift | Openpardy |
 |---|---|
-| `MacpardyApp` (scenes, `hasSelectedGame`, all `.onChange` wiring) | `main/index.ts` (`OpenpardyApp`: lifecycle) + `main/windows/WindowManager.ts` (scenes) + `main/game/GameHost.ts` (the `.onChange` block: GameStore ⇄ BuzzerState sync, `buzzerMode`, wagering/answering sync, phase → sound cue, join screen reset) |
+| `MacpardyApp` (scenes, `hasSelectedGame`, all `.onChange` wiring) | `main/index.ts` (lifecycle) + `main/windows/WindowManager.ts` (scenes) + `main/game/GameHost.ts` (`hasSelectedGame`, start/resume/complete, auto-save, phase → sound cue; the buzzer `.onChange` wiring joins in #5) + `main/ipc/registerIpc.ts` (channels from `shared/ipc.ts`, payloads checked by `main/ipc/schemas.ts`) |
 | `MacpardyAppDelegate` | `main/app/quitGuard.ts`, `main/app/controlWindowQuits.ts`, `main/app/dockMenu.ts`, `main/logging/flushOnQuit.ts` |
 | `ClosureMenuItem` | not needed (Electron `MenuItem.click`) |
 | `CompleteGameAction` (`\.completeGame`) | `GameHost.completeGame()` intent |
@@ -338,7 +338,7 @@ Nested private types move with their parent unless listed.
 | `BoardDefaults` | `core/model/boardDefaults.ts` (strings via injected `t`) |
 | `BoardEditorSession` (+ `CloseRequest`) | `main/boards/EditorSession.ts` (mailbox: pending draft, boards to play, close requests) |
 | `BoardOpenCoordinator` (+ `PendingBoard`, `PendingReplacement`, `PendingEdit`) | `main/boards/BoardOpenCoordinator.ts`; its dialogs rendered by `renderer/windows/control/BoardOpenDialogs.tsx` |
-| `WalkthroughCoordinator` | `main/app/WalkthroughCoordinator.ts` (availability + "seen" setting) |
+| `WalkthroughCoordinator` | `core/walkthrough/coordinator.ts` (pure: availability + "seen" store injected), hosted by `main/game/GameHost.ts`; seen flag in `SettingsStore` |
 
 ### 6.3 Services (`Macpardy/Services/`)
 

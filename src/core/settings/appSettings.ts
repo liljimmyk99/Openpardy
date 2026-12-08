@@ -9,6 +9,8 @@ export const SettingsKey = {
   responseSeconds: 'settings.game.responseSeconds',
   defaultTeamCount: 'settings.game.defaultTeamCount',
   teamNamePrefix: 'settings.game.teamName.',
+  /** Set once the first-time walkthrough is finished or skipped. */
+  walkthroughSeen: 'settings.general.walkthroughSeen',
 } as const
 
 /** Reads a stored value by key; `undefined` when nothing is stored. */

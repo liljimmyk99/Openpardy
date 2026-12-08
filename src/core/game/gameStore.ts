@@ -27,8 +27,15 @@ import { makeQuestion, type Question } from '../model/question'
 import { makeResponseCountdown, type ResponseCountdown } from '../model/responseCountdown'
 import { describeRound } from '../model/round'
 import { SNAPSHOT_SCHEMA_VERSION, type GameSnapshot } from '../model/snapshot'
-import { defaultNewTeams, makeTeam, nextColor, TEAM_MAX_COUNT, type Team } from '../model/team'
-import type { GameSettings } from '../settings/appSettings'
+import {
+  defaultNewTeams,
+  makeTeam,
+  nextColor,
+  TEAM_COLOR_OPTIONS,
+  TEAM_MAX_COUNT,
+  type Team,
+} from '../model/team'
+import { clampTeamName, type GameSettings } from '../settings/appSettings'
 import type { SoundSink } from '../sound/soundEffect'
 import { prefixGraphemes } from '../text/graphemes'
 import type { Clock } from '../util/clock'
@@ -471,6 +478,28 @@ export class GameStore {
     })
   }
 
+  /**
+   * Puts the highlight on a tile, as hovering it on the Control board does. Played tiles and
+   * positions off the board are ignored.
+   */
+  highlightTile(position: BoardPosition): void {
+    const board = currentBoard(this.gameValue)
+    if (this.phaseValue !== 'board' || !board || !isOpen(position, board)) return
+    if (samePosition(position, this.highlightedTileValue)) return
+    this.batch(() => {
+      this.setHighlightedTile(position)
+    })
+  }
+
+  /** The Display finished (or skipped) the board intro; it isn't replayed. */
+  finishBoardIntro(): void {
+    if (!this.boardIntroPendingValue) return
+    this.batch(() => {
+      this.boardIntroPendingValue = false
+      this.markDirty()
+    })
+  }
+
   /** Opens the highlighted clue, as clicking its tile does. */
   openHighlightedQuestion(): void {
     const board = currentBoard(this.gameValue)
@@ -756,7 +785,65 @@ export class GameStore {
     })
   }
 
+  /**
+   * Renames a team, cut to `TEAM_NAME_MAX_LENGTH` characters. The setup card commits on blur or
+   * Return; Macpardy wrote the field straight into the team, so an empty name is allowed.
+   */
+  renameTeam(teamId: string, name: string): void {
+    const team = this.findTeam(teamId)
+    if (!team) return
+    const next = clampTeamName(name)
+    if (next === team.name) return
+    this.batch(() => {
+      this.log.change('Team.name', team.name, next, { team: next })
+      this.setGame({
+        ...this.gameValue,
+        teams: this.gameValue.teams.map((candidate) =>
+          candidate.id === teamId ? { ...candidate, name: next } : candidate,
+        ),
+      })
+      this.triggerSave()
+    })
+  }
+
+  /** Sets a team's color to one of `TEAM_COLOR_OPTIONS`; other names are ignored. */
+  setTeamColor(teamId: string, color: string): void {
+    const team = this.findTeam(teamId)
+    if (!team || team.color === color || !TEAM_COLOR_OPTIONS.includes(color)) return
+    this.batch(() => {
+      this.log.change('Team.color', team.color, color, { team: team.name })
+      this.setGame({
+        ...this.gameValue,
+        teams: this.gameValue.teams.map((candidate) =>
+          candidate.id === teamId ? { ...candidate, color } : candidate,
+        ),
+      })
+      this.triggerSave()
+    })
+  }
+
   // MARK: - Timers and buzz-in response
+
+  /** Starts the question timer (Control's play button, ⌘T). */
+  startTimer(): void {
+    this.timer.start()
+  }
+
+  /** Pauses the question timer. */
+  pauseTimer(): void {
+    this.timer.stop()
+  }
+
+  /** Starts the question timer if it's stopped, pauses it if it's running (⌘T). */
+  toggleTimer(): void {
+    if (this.timer.isRunning) this.timer.stop()
+    else this.timer.start()
+  }
+
+  /** Adds (or with a negative number, removes) seconds on the question timer (⌘+ / ⌘−). */
+  addTimerSeconds(seconds: number): void {
+    this.timer.addSeconds(seconds)
+  }
 
   /**
    * Returns the question timer to the length set in Settings. Only a timer that starts
