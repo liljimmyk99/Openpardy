@@ -1,3 +1,23 @@
 {
-  "app.name": "Openpardy"
+  "app.name": "Openpardy",
+  "create.category_default_name": "Category {0}",
+  "create.final_openpardy.default_category": "Final Openpardy",
+  "defaults.answer": "Category {0} · ${1} answer",
+  "defaults.category_title": "Category {0}",
+  "defaults.clue": "Category {0} · ${1} question",
+  "defaults.final.answer": "Final Jeopardy Answer",
+  "defaults.final.category": "Final Jeopardy Category",
+  "defaults.final.clue": "Final Jeopardy Question",
+  "defaults.game_title": "Untitled Game",
+  "defaults.round_title": "Round {0}",
+  "game.final_openpardy.placeholder_category": "Final Openpardy",
+  "game.final_openpardy.placeholder_clue": "Final Openpardy Clue",
+  "game.final_openpardy.placeholder_response": "Final Openpardy Response",
+  "round.double_openpardy": "Double Openpardy",
+  "round.final_openpardy": "Final Openpardy",
+  "round.openpardy": "Openpardy",
+  "team.default_name": "Team {0}",
+  "undo.award_points": "Award Points",
+  "undo.deduct_points": "Deduct Points",
+  "undo.reset_score": "Reset Score"
 }

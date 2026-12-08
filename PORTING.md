@@ -154,7 +154,9 @@ openpardy/
 │   │   ├── settings/              appSettings (keys, defaults, clamps, externalServerURL)
 │   │   ├── shortcuts/             catalog, formatter, groups
 │   │   ├── sound/                 soundEffect, soundCue
-│   │   └── util/                  clock, scheduler, random, uuid
+│   │   ├── i18n/                  translator (`createTranslator`, injected `Translate`)
+│   │   ├── text/                  graphemes (Swift `String.count` / `prefix` semantics)
+│   │   └── util/                  clock, scheduler, random, ids
 │   ├── main/                      Electron main process (Node APIs allowed)
 │   │   ├── index.ts               entry: OpenpardyApp
 │   │   ├── app/  windows/  menu/  ipc/  game/  buzzer/  boards/  persistence/  logging/
@@ -317,15 +319,15 @@ Nested private types move with their parent unless listed.
 | Swift | Openpardy |
 |---|---|
 | `Game` | `core/model/game.ts` (`Game`, `currentBoard()`) |
-| `MacpardyBoard` (+ `sample`) | `core/model/board.ts` (`Board`); sample in `core/model/fixtures.ts` |
-| `MacpardyRound` | `core/model/round.ts` (`RoundKind` wire values + display-name keys) |
+| `MacpardyBoard` (+ `sample`) | `core/model/board.ts` (`OpenpardyBoard`); sample in `core/model/fixtures.ts` (`sampleBoard(newId)`) |
+| `MacpardyRound` | `core/model/round.ts` (`RoundKind` = `openpardy`/`doubleOpenpardy`/`finalOpenpardy`, `ROUND_WIRE` ↔ `macpardy`/`doubleMacpardy`/`finalMacpardy`, display-name keys) |
 | `Category` | `core/model/category.ts` |
 | `Question` | `core/model/question.ts` |
 | `QuestionImage` (+ `omitQuestionImageData`) | `core/model/questionImage.ts` (`{path, data?: Uint8Array}`; encode with/without bytes); `nsImage` → renderer `useImageUrl()` |
 | `Team` (`maxCount`, colors, `nextColor`, `defaultNewTeams`) | `core/model/team.ts`; `displayColor` → `renderer/theme/teamColors.ts` |
-| `GamePhase` | `core/model/phase.ts` |
-| `GameSnapshot` | `core/model/snapshot.ts` (encode/decode, schema version) |
-| `GameState` (+ `ScoreReason`) | `core/game/gameStore.ts` (all intents, Final rules, buzz-in response, labels); undo in `core/game/scoreUndo.ts`; debounced save trigger in `main/game/GameHost.ts` |
+| `GamePhase` | `core/model/phase.ts` (`finalOpenpardyCategory`/`Question`/`Answer` ids; `PHASE_WIRE` ↔ Swift raw values) |
+| `GameSnapshot` | `core/model/snapshot.ts` (in-memory shape with `finalOpenpardy*` fields, schema version; JSON codec to Macpardy keys in Phase 3 / issue #3) |
+| `GameState` (+ `ScoreReason`) | `core/game/gameStore.ts` (all intents, Final rules, buzz-in response); log labels in `core/game/labels.ts`; undo in `core/game/scoreUndo.ts`; debounced save trigger in `main/game/GameHost.ts` |
 | `ResponseCountdown` | `core/model/responseCountdown.ts` |
 | `BoardNavigator`, `BoardPosition`, `BoardDirection` | `core/model/boardNavigator.ts` |
 | `BoardDefaults` | `core/model/boardDefaults.ts` (strings via injected `t`) |
@@ -339,7 +341,7 @@ Nested private types move with their parent unless listed.
 |---|---|
 | `GameTimer` (`GameTimerService.swift`) | `core/game/gameTimer.ts` (anchor-based, injected clock/scheduler, warning cue events) |
 | `GameSaveStore` | `main/persistence/SaveStore.ts` (atomic write via temp + rename, `baseDirectory` injectable) |
-| `AppSettings` (+ `Key`, `BuzzerServerMode`) | `core/settings/appSettings.ts` (keys, ranges, clamps, `externalServerURL`) + `main/persistence/SettingsStore.ts` |
+| `AppSettings` (+ `Key`, `BuzzerServerMode`) | `core/settings/appSettings.ts` (keys, ranges, clamps, `externalServerURL`; game keys + `GameSettings` since Phase 2) + `main/persistence/SettingsStore.ts` |
 | `FileManagerService`, `MacpardyBoardsDocument` | `main/boards/FileService.ts` (read, sanitized default names, save dialogs) |
 | `BoardPackage` (+ `PackageError`, `BoardFile`, `GameFile`, `UTType.macpardyBoard`) | `core/board/boardFile.ts` (JSON schema, decode/encode) + `main/boards/BoardPackage.ts` (zip, limits, path safety) |
 | `BoardLoader` (+ `FileKind`, `JSONProblem`, `LoadError`) | `main/boards/BoardLoader.ts` (by extension) + `core/board/boardLoadErrors.ts` (field paths from zod issues) |
@@ -351,7 +353,7 @@ Nested private types move with their parent unless listed.
 | `CSVImport/CSVBoardImporter` (+ messages) | `core/csv/csvBoardImporter.ts` + `core/csv/csvIssueMessages.ts` |
 | `CSVImport/CSVBoardTemplate` | `core/csv/csvBoardTemplate.ts` |
 | `CSVImport/CSVImportDocuments` (`CSVTemplateDocument`, `MacpardyJSONBoardDocument`) | save-dialog helpers in `main/boards/FileService.ts` |
-| `Sound/SoundEffect`, `SoundCue` | `core/sound/soundEffect.ts`, `core/sound/soundCue.ts` |
+| `Sound/SoundEffect`, `SoundCue` | `core/sound/soundEffect.ts` (+ `SoundSink`; `final_macpardy.wav` becomes `final_openpardy.wav`), `core/sound/soundCue.ts` |
 | `Sound/SoundPlayer` | `renderer/sound/SoundPlayer.ts` (Web Audio) + settings in `SettingsStore` |
 | `AppLogger`, `MacpardyLogger` | `main/logging/AppLogger.ts` (`AppLogger.control/display/database/buzzer/network`); renderers log through `renderer/logging/log.ts` → IPC |
 | `Logging/LogEntry` (`LogLevel`, `LogCategory`) | `core/logging/logEntry.ts` |
@@ -360,7 +362,7 @@ Nested private types move with their parent unless listed.
 | `Logging/LogFileStore`, `LogRun` | `main/logging/LogFileStore.ts` (JSONL per launch, ~1 s flush / 64 KB, 5 MB run cap, prune to 9 runs + 15 MB at launch) |
 | `Logging/LogExporter`, `LogArchiveDocument` | `main/logging/LogExporter.ts` (zip `logs/*.log`, `raw/*.jsonl`, `system-info.txt`) in a worker |
 | `Logging/SystemInfoReport` | `main/logging/SystemInfoReport.ts` (app, OS, machine, port, protocol, IPs, teams) |
-| `Logging/VerboseLogging` (`LogDescribable`, `LogValue`, `LogLabel`, `LogCapture`) | `core/logging/verbose.ts` (`change()`, `describe()`, `LogLabel`, `lengthOf`) + `core/logging/captureLogs.ts` (test sink) |
+| `Logging/VerboseLogging` (`LogDescribable`, `LogValue`, `LogLabel`, `LogCapture`) | `core/logging/verbose.ts` (`describe()`, `logLabel()`, `lengthOf`), `core/logging/logger.ts` (`Logger` with `change`/`state`/`tap`/… helpers), `core/logging/captureLogs.ts` (test sink) |
 | `Logging/SettingsChangeLog` | `main/persistence/settingsChangeLog.ts` |
 | `Buzzer/BuzzerState` | `main/buzzer/BuzzerState.ts` (same public API; observable via an event emitter → IPC slice) |
 | `Buzzer/BuzzerBackend` (`BuzzerBackendSession`, `BuzzerConnectionStatus`, `BuzzerBackendError`) | `main/buzzer/BuzzerBackend.ts` (interface + error type with i18n keys) |
@@ -382,13 +384,13 @@ Nested private types move with their parent unless listed.
 |---|---|
 | `BuzzerCore/Room/BuzzerRoom` (+ `PhoneSession`) | `core/buzzer/room/BuzzerRoom.ts` (serialized by a queue; events as an async iterator) |
 | `Room/BuzzerConnection` | `core/buzzer/room/BuzzerConnection.ts` |
-| `Room/BuzzerScheduler`, `ScheduledWork`, `SystemBuzzerScheduler` | `core/util/scheduler.ts` (`Scheduler`, `SystemScheduler`, `TestScheduler`) |
+| `Room/BuzzerScheduler`, `ScheduledWork`, `SystemBuzzerScheduler` | `core/util/scheduler.ts` (`Scheduler`, `testScheduler`) + `main/util/systemScheduler.ts` |
 | `Room/BuzzerRoomEvent` | `core/buzzer/room/BuzzerRoomEvent.ts` |
 | `BuzzerEngine`, `BuzzerMode`, `BuzzerPhoneState` | `core/buzzer/engine.ts` |
 | `BuzzTieResolver`, `Buzz` | `core/buzzer/tieResolver.ts` |
 | `TeamClaimRegistry` | `core/buzzer/claimRegistry.ts` |
 | `FinalWagerBook` (+ `WagerInfo`, `WagerSubmission`, `WagerRejectReason`) | `core/buzzer/finalWagerBook.ts` |
-| `FinalAnswerBook` (+ `FinalAnswerWindow`, `AnswerInfo`, `AnswerSubmission`, `AnswerRejectReason`) | `core/buzzer/finalAnswerBook.ts` |
+| `FinalAnswerBook` (+ `FinalAnswerWindow`, `AnswerInfo`, `AnswerSubmission`, `AnswerRejectReason`) | `core/buzzer/finalAnswerBook.ts` (`FinalAnswerWindow`, max length and `normalize` since Phase 2; the book in Phase 5) |
 | `AttemptRateLimiter` | `core/buzzer/rateLimiter.ts` |
 | `JoinCodeGenerator` | `core/buzzer/joinCode.ts` (same alphabet, injected random) |
 | `BuzzerMessage` (`BuzzerTeam`, `ServerMessage`, `ClientMessage`, `PhoneUIEvent`, reject reasons, `ResponseTimerInfo`) | `core/buzzer/messages.ts` |
@@ -464,8 +466,8 @@ below are under `renderer/windows/` unless they start with `components/`.
 | Swift | Openpardy |
 |---|---|
 | `CreateMacpardyGameView` (+ `+Extension`) | `editor/BoardEditor.tsx` |
-| `Models/BoardDraft` (+ `ShapeError`) | `core/board/boardDraft.ts` (pure; `fromBoards`, `makeBoards`) |
-| `Models/CreateMacpardyGameModels` (`DraftCategory`, `DraftQuestion`, `EditingQuestion`, `DraftFinalMacpardy`) | `core/board/draftModels.ts` |
+| `Models/BoardDraft` (+ `ShapeError`) | `core/board/boardDraft.ts` (pure; `makeBoards` since Phase 2 for `BoardDefaults`; `fromBoards` + shape errors in Phase 6) |
+| `Models/CreateMacpardyGameModels` (`DraftCategory`, `DraftQuestion`, `EditingQuestion`, `DraftFinalMacpardy`) | `core/board/draftModels.ts` (`DraftFinalOpenpardy`) |
 | `Models/UnfilledField` (+ `Kind`) | `core/board/unfilledField.ts` |
 | `Models/EditorUndoHistory` (`EditorChange`, `Decision`) | `core/board/editorUndoHistory.ts` |
 | `Models/EditorUndoController` | `editor/useEditorUndo.ts` |
