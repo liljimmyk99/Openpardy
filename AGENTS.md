@@ -28,7 +28,7 @@ and match them unless `PORTING.md` says otherwise.
 | [`PORTING.md`](PORTING.md) | Starting any work: architecture, where a Swift type goes, current phase, parity checklist |
 | `../Macpardy/docs/features.md` | Checking what a feature should do from the host's side |
 | `../Macpardy/docs/architecture.md` | Checking how Macpardy wires state, phases, buzzers, logging |
-| `../Macpardy/docs/board-format.md`, `csv-import.md` | Touching board files or CSV import |
+| [`docs/board-format.md`](docs/board-format.md), [`docs/csv-import.md`](docs/csv-import.md) | Touching board files, images, the auto-save, recent boards or CSV import |
 | `../Macpardy/docs/buzzer-protocol.md` | Touching the buzzer server, `buzzer.html`, or any WebSocket message |
 | `../Macpardy/docs/sounds.md` | Touching sound effects or music |
 | `../Macpardy-Buzzer-Server/README.md` | Running the self-hosted server for integration tests |

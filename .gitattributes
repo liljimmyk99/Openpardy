@@ -1,1 +1,6 @@
 * text=auto eol=lf
+
+# Files whose exact bytes are a contract with Macpardy: never convert line endings.
+resources/games/** -text
+tests/fixtures/** -text
+docs/*.csv -text

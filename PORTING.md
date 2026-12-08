@@ -226,7 +226,12 @@ Read and write exactly the shapes in Macpardy `docs/board-format.md`:
 - Output JSON uses Swift's `.prettyPrinted, .sortedKeys` style (two-space indent, sorted
   keys) so diffs between the two apps are clean.
 - Fixture test: every bundled game and a set of files written by Macpardy round-trip
-  unchanged through Openpardy's reader and writer.
+  unchanged through Openpardy's reader and writer (`main/boards/macpardyFixtures.test.ts`,
+  files in `tests/fixtures/macpardy/`).
+- Differences from Macpardy: Openpardy writes `.openpardy` packages (D4), and CSV imports
+  name their rounds `<file> - Openpardy`, `- Double Openpardy`, `- Final Openpardy`; both
+  apps' suffixes are recognized when recovering a game title. The full format, as
+  Openpardy implements it, is in [`docs/board-format.md`](docs/board-format.md).
 
 ### 4.2 Phone protocol v10 and `buzzer.html`
 
@@ -326,8 +331,8 @@ Nested private types move with their parent unless listed.
 | `QuestionImage` (+ `omitQuestionImageData`) | `core/model/questionImage.ts` (`{path, data?: Uint8Array}`; encode with/without bytes); `nsImage` → renderer `useImageUrl()` |
 | `Team` (`maxCount`, colors, `nextColor`, `defaultNewTeams`) | `core/model/team.ts`; `displayColor` → `renderer/theme/teamColors.ts` |
 | `GamePhase` | `core/model/phase.ts` (`finalOpenpardyCategory`/`Question`/`Answer` ids; `PHASE_WIRE` ↔ Swift raw values) |
-| `GameSnapshot` | `core/model/snapshot.ts` (in-memory shape with `finalOpenpardy*` fields, schema version; JSON codec to Macpardy keys in Phase 3 / issue #3) |
-| `GameState` (+ `ScoreReason`) | `core/game/gameStore.ts` (all intents, Final rules, buzz-in response); log labels in `core/game/labels.ts`; undo in `core/game/scoreUndo.ts`; debounced save trigger in `main/game/GameHost.ts` |
+| `GameSnapshot` | `core/model/snapshot.ts` (in-memory shape with `finalOpenpardy*` fields, schema version) + `core/model/snapshotCodec.ts` (JSON with Macpardy keys, base64 images) |
+| `GameState` (+ `ScoreReason`) | `core/game/gameStore.ts` (all intents, Final rules, buzz-in response); log labels in `core/game/labels.ts`; undo in `core/game/scoreUndo.ts`; debounced save trigger in `main/game/AutoSaver.ts` (wired by `GameHost`) |
 | `ResponseCountdown` | `core/model/responseCountdown.ts` |
 | `BoardNavigator`, `BoardPosition`, `BoardDirection` | `core/model/boardNavigator.ts` |
 | `BoardDefaults` | `core/model/boardDefaults.ts` (strings via injected `t`) |
@@ -343,12 +348,12 @@ Nested private types move with their parent unless listed.
 | `GameSaveStore` | `main/persistence/SaveStore.ts` (atomic write via temp + rename, `baseDirectory` injectable) |
 | `AppSettings` (+ `Key`, `BuzzerServerMode`) | `core/settings/appSettings.ts` (keys, ranges, clamps, `externalServerURL`; game keys + `GameSettings` since Phase 2) + `main/persistence/SettingsStore.ts` |
 | `FileManagerService`, `MacpardyBoardsDocument` | `main/boards/FileService.ts` (read, sanitized default names, save dialogs) |
-| `BoardPackage` (+ `PackageError`, `BoardFile`, `GameFile`, `UTType.macpardyBoard`) | `core/board/boardFile.ts` (JSON schema, decode/encode) + `main/boards/BoardPackage.ts` (zip, limits, path safety) |
+| `BoardPackage` (+ `PackageError`, `BoardFile`, `GameFile`, `UTType.macpardyBoard`) | `core/board/boardFile.ts` (JSON schema, decode/encode, path safety), `core/board/swiftJson.ts` (Swift's pretty-printed sorted-key style), `core/board/imageType.ts` + `main/boards/BoardPackage.ts` (zip, limits) over `main/boards/zipArchive.ts` (fflate; size + CRC checked) |
 | `BoardLoader` (+ `FileKind`, `JSONProblem`, `LoadError`) | `main/boards/BoardLoader.ts` (by extension) + `core/board/boardLoadErrors.ts` (field paths from zod issues) |
 | `BoardLoader+Messages` (`BoardLoadProblem`, `BoardLoadReport`) | `core/board/boardLoadReport.ts` (messages via `t`) |
-| `BundledGameLibrary`, `BundledGame` | `main/boards/BundledGames.ts` (lists `resources/games`) |
-| `ImageImporter` (+ `ImportError`, `Output`) | `main/boards/ImageImporter.ts` (sharp; same limits: 25 MB, 1920 px, PNG if alpha else JPEG 85%, metadata stripped) |
-| `RecentBoards`, `RecentBoardsStorage`, `DocumentControllerRecentsStorage` | `main/boards/RecentBoards.ts` with a `RecentsStorage` interface (JSON file; in-memory for tests) |
+| `BundledGameLibrary`, `BundledGame` | `main/boards/BundledGames.ts` (lists `resources/games`; path from `main/boards/resourcePaths.ts`) |
+| `ImageImporter` (+ `ImportError`, `Output`) | `main/boards/ImageImporter.ts` (sharp + `heic-decode` + `main/boards/bmp.ts`; same limits: 25 MB, 1920 px, PNG if alpha else JPEG 85%, metadata stripped) |
+| `RecentBoards`, `RecentBoardsStorage`, `DocumentControllerRecentsStorage` | `main/boards/RecentBoards.ts` with a `RecentsStorage` interface (JSON file; in-memory for tests) + `main/boards/electronRecents.ts` (`app.addRecentDocument`) |
 | `CSVImport/CSVParser` | `core/csv/csvParser.ts` |
 | `CSVImport/CSVBoardImporter` (+ messages) | `core/csv/csvBoardImporter.ts` + `core/csv/csvIssueMessages.ts` |
 | `CSVImport/CSVBoardTemplate` | `core/csv/csvBoardTemplate.ts` |
@@ -466,7 +471,7 @@ below are under `renderer/windows/` unless they start with `components/`.
 | Swift | Openpardy |
 |---|---|
 | `CreateMacpardyGameView` (+ `+Extension`) | `editor/BoardEditor.tsx` |
-| `Models/BoardDraft` (+ `ShapeError`) | `core/board/boardDraft.ts` (pure; `makeBoards` since Phase 2 for `BoardDefaults`; `fromBoards` + shape errors in Phase 6) |
+| `Models/BoardDraft` (+ `ShapeError`) | `core/board/boardDraft.ts` (pure; `makeBoards` since Phase 2 for `BoardDefaults`; `boardDraftFromBoards` + shape errors since #3, for the board loader) |
 | `Models/CreateMacpardyGameModels` (`DraftCategory`, `DraftQuestion`, `EditingQuestion`, `DraftFinalMacpardy`) | `core/board/draftModels.ts` (`DraftFinalOpenpardy`) |
 | `Models/UnfilledField` (+ `Kind`) | `core/board/unfilledField.ts` |
 | `Models/EditorUndoHistory` (`EditorChange`, `Decision`) | `core/board/editorUndoHistory.ts` |
@@ -685,7 +690,7 @@ one is possible.
 ### New Game / CSV
 - [ ] New Board dialog: Build in the editor / Import from CSV; Esc cancels
 - [ ] Download Template (matches `csv-import-example.csv` and `BoardDefaults`)
-- [ ] CSV rules: columns any order, case-insensitive headers, extra columns ignored, `round`/`category`/`value`/`question`/`answer`/`daily_double`, `$1,000` values, 6 × 5 per round, exactly one Final row, BOM, RFC 4180 quoting, spreadsheet row numbers
+- [x] CSV rules: columns any order, case-insensitive headers, extra columns ignored, `round`/`category`/`value`/`question`/`answer`/`daily_double`, `$1,000` values, 6 × 5 per round, exactly one Final row, BOM, RFC 4180 quoting, spreadsheet row numbers
 - [ ] Every issue listed; default-text warning with Cancel / Play Anyway; Save and Play writes `.json`; title from file name
 
 ### Running a game
@@ -739,7 +744,7 @@ one is possible.
 
 ### Saving and resuming
 - [ ] Auto-save after every action once past setup, debounced 300 ms, atomic write, images embedded
-- [ ] Corrupt or other-schema save discarded; resumes even if the board file is gone; built-in games resume after update
+- [x] Corrupt or other-schema save discarded; resumes even if the board file is gone; built-in games resume after update
 
 ### Settings
 - [ ] Sound pane; Game pane (question timer 5–60 step 5, response 3–30, team count 1–6, team names); Display pane (animations); Buzzers pane (enabled, mode, URL, token, port)

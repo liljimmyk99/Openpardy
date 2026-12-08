@@ -1,4 +1,4 @@
-# Unsigned builds for now (PORTING.md D9). Icons and file associations come in later phases.
+# Unsigned builds for now (PORTING.md D9). Icons come in a later phase.
 appId: app.openpardy
 productName: Openpardy
 copyright: Copyright © 2026 Jimmy Kane
@@ -9,6 +9,23 @@ files:
   - out/**
   - package.json
 asar: true
+# sharp's native binaries can't load from inside the asar archive.
+asarUnpack:
+  - node_modules/sharp/**
+  - node_modules/@img/**
+# Built-in games, read by main/boards/BundledGames.ts from process.resourcesPath/games.
+extraResources:
+  - from: resources/games
+    to: games
+    filter:
+      - '*.json'
+fileAssociations:
+  - ext: openpardy
+    name: Openpardy Board
+    role: Editor
+  - ext: macpardy
+    name: Macpardy Board
+    role: Editor
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 mac:
   target: dmg

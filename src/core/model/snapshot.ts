@@ -6,8 +6,8 @@ export const SNAPSHOT_SCHEMA_VERSION = 1
 
 /**
  * Everything needed to resume a game after a quit or crash (Macpardy `GameSnapshot`), in
- * memory. Openpardy field names; the JSON codec that writes Macpardy's keys
- * (`finalMacpardyWagers`, …) and Swift phase raw values is issue #3. No buzzer state.
+ * memory. Openpardy field names; `snapshotCodec.ts` writes Macpardy's keys
+ * (`finalMacpardyWagers`, …) and Swift phase raw values. No buzzer state.
  */
 export interface GameSnapshot {
   readonly schemaVersion: number
