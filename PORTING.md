@@ -531,7 +531,9 @@ Every XCTest file gets a Vitest counterpart next to the module it tests
 
 ## 7. Phased plan
 
-Each phase ends in a working, tested state on all three OSes in CI. Don't start a phase
+Each phase ends in a working, tested state on all three OSes in CI. The GitHub issues are
+cut differently ("Phase 1: Project scaffold…" is Phase 0 here); the issues track the work, and
+this section sets the order. Don't start a phase
 before the previous one's exit criteria hold. Phases 5 and 6 are independent and can run in
 parallel once phase 4 is done.
 
@@ -542,8 +544,10 @@ parallel once phase 4 is done.
   unsigned dmg / nsis / AppImage.
 - Secure defaults: `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, strict
   CSP, no remote content, `setWindowOpenHandler` denying everything, navigation locked.
-- Import scripts run once and committed: strings → `locales/en.json`, colors → `tokens.css`,
-  sounds, games, icons, `buzzer.html` (pinned tag recorded in `resources/buzzer/VERSION`).
+- The import scripts moved out of Phase 0 into the phase that first uses each import:
+  strings → `locales/en.json` and colors → `tokens.css` in Phase 3; sounds and games in
+  Phase 4; `buzzer.html` (pinned tag recorded in `resources/buzzer/VERSION`) in Phase 5;
+  icons in Phase 9. Phase 0 ships a stub `locales/en.json` and `tokens.css`.
 - CI matrix (macos, windows, ubuntu): typecheck, lint, unit, e2e smoke, `dist`.
 
 **Exit:** empty Control window launches on all three OSes from CI artifacts.

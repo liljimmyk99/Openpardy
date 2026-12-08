@@ -40,14 +40,15 @@ As Openpardy's own `docs/` are written (Phase 9), they replace the Macpardy link
 ```sh
 pnpm install
 pnpm dev            # electron-vite dev: main + preload + renderer with HMR
-pnpm typecheck      # tsc for core, node (main/preload) and web (renderer) projects
+pnpm typecheck      # tsc -b over the core, node (main/preload) and web (renderer) projects
 pnpm lint           # ESLint, including the layering and logging guardrails
+pnpm format         # Prettier: rewrite files (format:check only checks, as CI does)
 pnpm test           # Vitest unit tests
 pnpm test:e2e       # Playwright against the built app
 pnpm dist           # electron-builder: dmg / nsis / AppImage into dist/
 ```
 
-Run `pnpm typecheck && pnpm lint && pnpm test` before saying a change works. If you can't
+Run `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test` before saying a change works. If you can't
 run something (no display for e2e, missing platform), say so instead of claiming it passes.
 
 ## Conventions
@@ -215,7 +216,7 @@ Macpardy and its server. When changing a board, snapshot or message type:
 ## Workflow
 
 - Work is tracked in GitHub issues. Branches: `feat/<short-name>` (or
-  `feat/<short-name>-<issue>`); docs-only `docs/<short-name>`. The default branch is `main`.
+  `feat/<short-name>-<issue>`); docs-only `docs/<short-name>`. The default branch is `master`.
 - Commit messages and PR titles follow Conventional Commits: `feat: …`, `fix: …`, `docs: …`,
   `chore: …`, `test: …`.
 - PR descriptions: start with `Closes #<n>.` when there is an issue, then **What changed**,
@@ -225,4 +226,4 @@ Macpardy and its server. When changing a board, snapshot or message type:
   convention changes.
 - Don't commit generated or build output (`out/`, `dist/`, `node_modules/`, coverage).
 - Releases: bump `version` in `package.json` in its own PR, merge, then run the **Release**
-  workflow on `main` by hand. Don't create release tags by hand.
+  workflow on `master` by hand. Don't create release tags by hand.
