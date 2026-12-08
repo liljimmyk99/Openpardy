@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { playBuiltInGame, skipWalkthrough } from './flows'
-import { freshUserData, launchApp } from './launch'
+import { freshUserData, killApp, launchApp } from './launch'
 
 test('resumes the game in progress after the app is killed', async () => {
   const userData = freshUserData()
@@ -15,7 +15,7 @@ test('resumes the game in progress after the app is killed', async () => {
   await expect(control.getByText('$200').first()).toBeVisible()
   // Give the auto-save its debounce, then kill main without a clean quit.
   await control.waitForTimeout(1_500)
-  first.process().kill('SIGKILL')
+  await killApp(first)
 
   const second = await launchApp(userData)
   try {
