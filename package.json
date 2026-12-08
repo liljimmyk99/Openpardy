@@ -42,5 +42,11 @@
     "typescript-eslint": "8.75.0",
     "vite": "8.4.2",
     "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "fflate": "0.8.4",
+    "heic-decode": "2.1.0",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
   }
 }
