@@ -41,6 +41,7 @@ import { prefixGraphemes } from '../text/graphemes'
 import type { Clock } from '../util/clock'
 import type { IdGenerator } from '../util/ids'
 import type { Scheduler } from '../util/scheduler'
+import { isFinalEligible, maxFinalWager } from './finalRules'
 import { GameTimer, type GameTimerState } from './gameTimer'
 import { clueLabel, roundLabel, scoreSummary, teamLabel } from './labels'
 import { ScoreUndoHistory, type ScoreStepSource, type ScoreUndoName } from './scoreUndo'
@@ -553,11 +554,11 @@ export class GameStore {
 
   /** Teams at zero or below can't win points, so they can't wager. */
   isFinalEligible(team: Team): boolean {
-    return team.score > 0
+    return isFinalEligible(team)
   }
 
   maxFinalWager(team: Team): number {
-    return Math.max(0, team.score)
+    return maxFinalWager(team)
   }
 
   /** Sets a wager, clamped to the team's range. Ignored (undefined) for excluded teams. */

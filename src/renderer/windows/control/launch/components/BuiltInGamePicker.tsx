@@ -1,0 +1,58 @@
+import type { BuiltInGameItem } from '../../../../../shared/ipc'
+import buttons from '../../../../components/shared/buttons.module.css'
+import { Dialog } from '../../../../components/shared/Dialog'
+import { LoggedButton } from '../../../../components/shared/logging/LoggedButton'
+import { t } from '../../../../i18n/t'
+import styles from './BuiltInGamePicker.module.css'
+
+/** The Play sheet: one button per built-in game, or load a file (Macpardy `BuiltInGamePicker`). */
+export function BuiltInGamePicker({
+  games,
+  onPick,
+  onLoadFile,
+  onCancel,
+}: {
+  readonly games: readonly BuiltInGameItem[]
+  readonly onPick: (game: BuiltInGameItem) => void
+  readonly onLoadFile: () => void
+  readonly onCancel: () => void
+}) {
+  return (
+    <Dialog
+      name="Launch › Game picker"
+      title={t('launch.picker.play_title')}
+      onCancel={onCancel}
+      actions={
+        <LoggedButton
+          location="Launch › Game picker › Cancel"
+          className={buttons['button']}
+          onClick={onCancel}
+        >
+          {t('common.cancel')}
+        </LoggedButton>
+      }
+    >
+      <div className={styles['list']}>
+        {games.map((game) => (
+          <LoggedButton
+            key={game.id}
+            location={`Launch › Game picker › ${game.title}`}
+            className={`${buttons['button']} ${buttons['large']} ${buttons['fullWidth']}`}
+            onClick={() => {
+              onPick(game)
+            }}
+          >
+            {game.title}
+          </LoggedButton>
+        ))}
+        <LoggedButton
+          location="Launch › Game picker › Load my own file"
+          className={`${buttons['button']} ${buttons['large']} ${buttons['fullWidth']}`}
+          onClick={onLoadFile}
+        >
+          {t('launch.picker.load_own_file')}
+        </LoggedButton>
+      </div>
+    </Dialog>
+  )
+}

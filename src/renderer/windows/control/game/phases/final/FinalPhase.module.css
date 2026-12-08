@@ -1,0 +1,76 @@
+.root {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  gap: 8px;
+  padding: 8px;
+}
+
+.main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--color-tile-blue);
+}
+
+.headerText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.caption {
+  color: var(--color-gold);
+  font: var(--font-caption);
+  font-weight: 800;
+}
+
+.category {
+  font: var(--font-control-category);
+  font-size: 22px;
+  text-transform: uppercase;
+}
+
+.clue {
+  margin: 0;
+  font: var(--font-title2);
+  font-weight: 600;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.response {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.responseHeader {
+  color: var(--color-muted-text);
+  font: var(--font-caption);
+  font-weight: 700;
+}
+
+.responseText {
+  color: var(--color-gold);
+  font: var(--font-control-response);
+}
+
+.side {
+  display: flex;
+  width: 360px;
+  flex-shrink: 0;
+  flex-direction: column;
+  overflow: auto;
+}

@@ -1,0 +1,53 @@
+.board {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  gap: 4px;
+  padding: 8px;
+}
+
+.column {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.header {
+  display: flex;
+  height: 80px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  overflow: hidden;
+  background: var(--color-tile-blue);
+  font: var(--font-category);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-tile-blue);
+}
+
+.played {
+  background: var(--color-tile-played);
+}
+
+.highlighted {
+  background: var(--color-tile-hover);
+  box-shadow: inset 0 0 0 6px var(--color-gold);
+}
+
+.value {
+  color: var(--color-gold);
+  font: var(--font-value);
+}

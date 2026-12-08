@@ -14,7 +14,7 @@ test('Control and Display share one game state from main', async () => {
   const app = await launchApp()
   try {
     const control = await app.firstWindow()
-    await expect(control.getByRole('heading', { name: 'Openpardy' })).toBeVisible()
+    await expect(control.getByRole('heading', { name: 'OPENPARDY!', exact: true })).toBeVisible()
 
     // Show Display opens the second window on its waiting screen.
     const displayPromise = app.waitForEvent('window')

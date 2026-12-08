@@ -1,0 +1,62 @@
+.tile {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-foreground);
+  cursor: pointer;
+  text-align: center;
+}
+
+.tile:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.header {
+  display: flex;
+  height: 64px;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-tile-blue);
+  font: var(--font-category);
+  text-transform: uppercase;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 20px;
+  background: var(--color-tile-blue);
+}
+
+.tile:hover:not(:disabled) .body {
+  background: var(--color-tile-hover);
+}
+
+.icon {
+  color: var(--color-gold);
+  font: var(--font-launch-tile-icon);
+}
+
+.caption {
+  color: var(--color-muted-text);
+  font: var(--font-callout);
+  font-size: 13px;
+}
+
+.shortcut {
+  color: var(--color-muted-text);
+  font: var(--font-shortcut);
+}

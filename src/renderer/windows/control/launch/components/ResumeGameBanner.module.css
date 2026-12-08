@@ -1,0 +1,36 @@
+.banner {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1020px;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--color-tile-hover);
+  border-radius: 10px;
+  background: var(--color-panel-blue);
+}
+
+.icon {
+  color: var(--color-gold);
+  font: var(--font-title1);
+  font-weight: 700;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  font: var(--font-headline);
+  font-size: 15px;
+}
+
+.detail {
+  color: var(--color-muted-text);
+  font: var(--font-subheadline);
+  font-size: 13px;
+}

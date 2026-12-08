@@ -1,0 +1,47 @@
+.panel {
+  display: flex;
+  box-sizing: border-box;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  background: var(--color-panel-blue);
+}
+
+.ring {
+  position: relative;
+  display: flex;
+  width: 150px;
+  height: 150px;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+}
+
+.track {
+  fill: none;
+  stroke: var(--color-tile-blue);
+}
+
+.progress {
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-linecap: round;
+}
+
+.seconds {
+  font: var(--font-control-timer);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}

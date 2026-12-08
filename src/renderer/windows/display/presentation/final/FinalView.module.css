@@ -1,0 +1,78 @@
+.header {
+  color: var(--color-gold);
+  font: var(--font-title);
+  font-size: 36px;
+}
+
+.category {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 60px;
+  text-align: center;
+}
+
+.categoryLabel {
+  color: var(--color-gold);
+  font: var(--font-headline);
+  opacity: 0.8;
+}
+
+.categoryTitle {
+  font: var(--font-title);
+  font-size: 48px;
+  text-transform: uppercase;
+}
+
+.response {
+  font: var(--font-answer);
+}
+
+.reveal {
+  display: flex;
+  box-sizing: border-box;
+  width: calc(100% - 120px);
+  max-width: 1200px;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 48px;
+  border: 4px solid;
+  border-radius: 24px;
+  background: var(--color-panel-blue);
+}
+
+.revealTeam {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+}
+
+.revealName {
+  overflow: hidden;
+  font: var(--font-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.answer,
+.noAnswer {
+  font: var(--font-clue);
+  text-align: center;
+}
+
+.noAnswer {
+  color: var(--color-muted-text);
+}
+
+.wager {
+  color: var(--color-gold);
+  font: var(--font-score);
+}

@@ -1,0 +1,38 @@
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-scrim);
+}
+
+.sheet {
+  display: flex;
+  box-sizing: border-box;
+  width: 560px;
+  max-width: calc(100vw - 48px);
+  height: 620px;
+  max-height: calc(100vh - 48px);
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px;
+  border-radius: 12px;
+  background: var(--color-board-blue);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 50%);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.skip {
+  color: var(--color-muted-text);
+}

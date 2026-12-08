@@ -11,7 +11,7 @@ test('opens an empty Control window with secure defaults', async () => {
   const app = await launchApp()
   try {
     const page = await app.firstWindow()
-    const heading = page.getByRole('heading', { name: 'Openpardy' })
+    const heading = page.getByRole('heading', { name: 'OPENPARDY!', exact: true })
 
     await expect(page).toHaveTitle('Openpardy')
     await expect(heading).toBeVisible()
