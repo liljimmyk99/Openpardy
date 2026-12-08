@@ -126,6 +126,13 @@ SomeView/
 
 - The brand is **Openpardy** in UI, code identifiers and docs: rounds are "Openpardy",
   "Double Openpardy", "Final Openpardy".
+- **`macpardy<Name>` → `openpardy<Name>`.** Anything ported from Macpardy whose Swift name
+  contains `Macpardy` / `macpardy` (a file, folder, module, type, function, variable,
+  i18n key or resource file) takes `Openpardy` / `openpardy` in its place:
+  `MacpardyBoard` → `OpenpardyBoard`, `FinalMacpardyView` → `FinalOpenpardyView`,
+  `finalMacpardyWagers` → `finalOpenpardyWagers`, `round.final_macpardy` →
+  `round.final_openpardy`, `final_macpardy.wav` → `final_openpardy.wav`. The only
+  exceptions are the contract values below.
 - Macpardy names survive **only as contract values**, and must not be renamed:
   - board files: `round` values `macpardy | doubleMacpardy | finalMacpardy`; `.macpardy`
     packages are still read
