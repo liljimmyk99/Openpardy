@@ -1,4 +1,5 @@
-import { _electron as electron, expect, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { launchApp } from './launch'
 
 // The page's globals, seen from a test file that has no DOM types.
 type PageGlobals = Record<string, unknown> & {
@@ -7,7 +8,7 @@ type PageGlobals = Record<string, unknown> & {
 }
 
 test('opens an empty Control window with secure defaults', async () => {
-  const app = await electron.launch({ args: ['.'] })
+  const app = await launchApp()
   try {
     const page = await app.firstWindow()
     const heading = page.getByRole('heading', { name: 'Openpardy' })

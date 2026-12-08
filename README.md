@@ -54,6 +54,8 @@ pnpm dev            # run the app with hot reload
 | `pnpm test` | Vitest unit tests |
 | `pnpm test:e2e` | Build, then Playwright against the Electron app |
 | `pnpm dist` | Build an unsigned installer into `dist/`: dmg (macOS), nsis (Windows), AppImage (Linux) |
+| `pnpm import:strings <Localizable.xcstrings>` | Merge Macpardy's strings into `locales/en.json` (keys kept, `{0}` placeholders, Openpardy names) |
+| `pnpm import:colors <Assets.xcassets>` | Regenerate Macpardy's color sets in `src/renderer/theme/tokens.css` |
 
 Before you open a pull request, run:
 

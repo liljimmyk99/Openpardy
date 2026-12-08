@@ -41,6 +41,12 @@ export class AutoSaver {
     })
   }
 
+  /** Drops a save that hasn't been written yet (Complete Game clears the save instead). */
+  cancelPending(): void {
+    this.pending?.cancel()
+    this.pending = undefined
+  }
+
   /** Stops listening and drops a save that hasn't been written yet. */
   dispose(): void {
     this.pending?.cancel()

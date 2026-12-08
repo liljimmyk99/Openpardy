@@ -20,7 +20,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "electron-vite build && playwright test",
-    "dist": "electron-vite build && electron-builder --publish never"
+    "dist": "electron-vite build && electron-builder --publish never",
+    "import:strings": "node --experimental-strip-types --no-warnings scripts/import-xcstrings.ts",
+    "import:colors": "node --experimental-strip-types --no-warnings scripts/import-colors.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

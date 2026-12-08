@@ -1,0 +1,140 @@
+/**
+ * The IPC contract between main and the windows (PORTING.md §3.1). Type-only: main validates
+ * every payload it receives with the zod schemas in `main/ipc/schemas.ts`.
+ *
+ * State flows one way. Main owns the game and sends the whole `AppView` to every window on each
+ * change; windows send `AppIntent`s and never keep a copy of game state.
+ */
+import type { CommandAvailability } from '../core/game/commandAvailability'
+import type { GameStoreState, ScoreReason } from '../core/game/gameStore'
+import type { LogCategory, LogLevel } from '../core/logging/logEntry'
+import type { BoardDirection, BoardPosition } from '../core/model/boardNavigator'
+import type { SoundEffect } from '../core/sound/soundEffect'
+
+export const IpcChannel = {
+  /** main → window: `AppView`, on every change and once on subscribe. */
+  view: 'app:view',
+  /** window → main (send): ask for the current view. */
+  subscribe: 'app:subscribe',
+  /** window → main (send): an `AppIntent`. */
+  intent: 'app:intent',
+  /** window → main (invoke): the encoded bytes of a question's picture. */
+  questionImage: 'game:questionImage',
+  /** window → main (invoke): the built-in games for the picker. */
+  builtInGames: 'launch:builtInGames',
+  /** window → main (invoke): pick a board file and start it. */
+  playFile: 'launch:playFile',
+  /** window → main (send): one `RendererLogEntry`. */
+  log: 'log:write',
+  /** main → Control window: a `SoundCommand`. */
+  sound: 'sound:command',
+} as const
+
+/** A summary of the auto-save, for the launch screen's resume banner. */
+export interface SavedGameSummary {
+  readonly roundTitle: string
+  /** 0-based. */
+  readonly round: number
+  readonly roundCount: number
+  readonly teamCount: number
+}
+
+/** Everything a window draws. Question pictures are sent without their bytes. */
+export interface AppView {
+  /** True from picking a board until Complete Game (Macpardy `hasSelectedGame`). */
+  readonly hasSelectedGame: boolean
+  readonly game: GameStoreState
+  readonly availability: CommandAvailability
+  /** Only while no game is selected. */
+  readonly savedGame: SavedGameSummary | undefined
+  readonly walkthroughPresented: boolean
+}
+
+export interface BuiltInGameItem {
+  readonly id: string
+  readonly title: string
+}
+
+/** A board load problem, already translated. */
+export interface LoadProblemItem {
+  readonly location?: string
+  readonly message: string
+}
+
+export type PlayFileResult =
+  | { readonly kind: 'started' }
+  | { readonly kind: 'cancelled' }
+  | {
+      readonly kind: 'failed'
+      readonly fileName: string
+      readonly problems: readonly LoadProblemItem[]
+    }
+
+/** Every game action a window can ask for. One per `GameStore` / `GameHost` method. */
+export type AppIntent =
+  // Launch
+  | { readonly type: 'playBuiltIn'; readonly gameId: string }
+  | { readonly type: 'resumeSavedGame' }
+  | { readonly type: 'discardSavedGame' }
+  | { readonly type: 'completeGame' }
+  | { readonly type: 'showDisplay' }
+  | { readonly type: 'requestWalkthrough' }
+  | { readonly type: 'finishWalkthrough' }
+  // Setup
+  | { readonly type: 'addTeam' }
+  | { readonly type: 'removeTeam'; readonly teamId: string }
+  | { readonly type: 'renameTeam'; readonly teamId: string; readonly name: string }
+  | { readonly type: 'setTeamColor'; readonly teamId: string; readonly color: string }
+  | { readonly type: 'startGame' }
+  // Board
+  | { readonly type: 'selectQuestion'; readonly questionId: string; readonly categoryTitle: string }
+  | { readonly type: 'moveHighlight'; readonly direction: BoardDirection }
+  | { readonly type: 'highlightTile'; readonly position: BoardPosition }
+  | { readonly type: 'openHighlightedQuestion' }
+  | { readonly type: 'finishBoardIntro' }
+  | { readonly type: 'advanceRound' }
+  | { readonly type: 'showFinalOpenpardy' }
+  // Clue
+  | { readonly type: 'submitDailyDoubleWager'; readonly teamId: string; readonly wager: number }
+  | { readonly type: 'revealAnswer' }
+  | { readonly type: 'showBoard' }
+  | { readonly type: 'judgeResponse'; readonly teamId: string; readonly isCorrect: boolean }
+  // Scores
+  | {
+      readonly type: 'adjustScore'
+      readonly teamId: string
+      readonly amount: number
+      readonly reason: ScoreReason
+    }
+  | { readonly type: 'resetScore'; readonly teamId: string }
+  | { readonly type: 'undoScore' }
+  | { readonly type: 'redoScore' }
+  // Timer
+  | { readonly type: 'startTimer' }
+  | { readonly type: 'pauseTimer' }
+  | { readonly type: 'toggleTimer' }
+  | { readonly type: 'resetTimer' }
+  | { readonly type: 'addTimerSeconds'; readonly seconds: number }
+  // Final
+  | { readonly type: 'setFinalWager'; readonly teamId: string; readonly amount: number }
+  | { readonly type: 'clearFinalWager'; readonly teamId: string }
+  | { readonly type: 'revealFinalOpenpardyQuestion' }
+  | { readonly type: 'revealFinalAnswer'; readonly teamId: string | null }
+
+export type AppIntentType = AppIntent['type']
+
+/** A log line from a renderer. Main stamps the time and writes it to `AppLogger`. */
+export interface RendererLogEntry {
+  readonly level: LogLevel
+  readonly category: LogCategory
+  readonly message: string
+  readonly team?: string
+  readonly remote?: string
+}
+
+/** What the Control window's sound player should do (played from #7 on). */
+export type SoundCommand =
+  | { readonly kind: 'play'; readonly effect: SoundEffect; readonly fromSeconds: number }
+  | { readonly kind: 'stop'; readonly effect: SoundEffect }
+  | { readonly kind: 'stopAll' }
+  | { readonly kind: 'music'; readonly on: boolean }

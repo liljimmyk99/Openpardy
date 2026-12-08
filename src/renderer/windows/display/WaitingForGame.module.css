@@ -1,0 +1,17 @@
+.root {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  background: var(--color-board-blue);
+}
+
+.message {
+  margin: 0;
+  font: var(--font-title1);
+  font-size: 28px;
+  color: var(--color-foreground);
+  opacity: 0.8;
+}

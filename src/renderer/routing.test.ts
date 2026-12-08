@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { routeFromHash } from './routing'
 
 describe('routeFromHash', () => {
-  it('reads the control route', () => {
+  it('reads the control and display routes', () => {
     expect(routeFromHash('#/control')).toBe('control')
     expect(routeFromHash('#control')).toBe('control')
+    expect(routeFromHash('#/display')).toBe('display')
   })
 
   it('ignores sub-paths and queries', () => {

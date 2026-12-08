@@ -970,3 +970,75 @@ describe('GameStateLoggingTests', () => {
     for (const message of log.messages) expect(message).not.toContain(answer)
   })
 })
+
+describe('Team setup and timer intents (Openpardy)', () => {
+  it('renames a team, clamped to the max length', () => {
+    const one = team('One')
+    const { store } = makeStore({ teams: [one] })
+    store.renameTeam(one.id, `  ${'x'.repeat(150)}  `)
+    expect(store.game.teams[0]?.name).toBe('x'.repeat(100))
+  })
+
+  it('logs a rename and ignores unknown teams and unchanged names', () => {
+    const one = team('One')
+    const { store } = makeStore({ teams: [one] })
+    const { messages } = captureLogs(() => {
+      store.renameTeam(one.id, 'One')
+      store.renameTeam('missing', 'Two')
+      store.renameTeam(one.id, 'Cats')
+    })
+    expect(messages.filter((line) => line.includes('Team.name'))).toHaveLength(1)
+    expect(store.game.teams[0]?.name).toBe('Cats')
+  })
+
+  it('sets a team color only to a known color', () => {
+    const one = team('One')
+    const { store } = makeStore({ teams: [one] })
+    store.setTeamColor(one.id, 'purple')
+    expect(store.game.teams[0]?.color).toBe('purple')
+    store.setTeamColor(one.id, 'teal')
+    expect(store.game.teams[0]?.color).toBe('purple')
+  })
+
+  it('starts, pauses, toggles and adjusts the question timer', () => {
+    const { store } = makeStore({ phase: 'question' })
+    store.startTimer()
+    expect(store.timer.isRunning).toBe(true)
+    store.pauseTimer()
+    expect(store.timer.isRunning).toBe(false)
+    store.toggleTimer()
+    expect(store.timer.isRunning).toBe(true)
+    store.toggleTimer()
+    const before = store.timer.remainingSeconds
+    store.addTimerSeconds(5)
+    expect(store.timer.remainingSeconds).toBe(before + 5)
+  })
+})
+
+describe('Board hover and intro (Openpardy)', () => {
+  it('highlights an open tile on hover and ignores played or off-board tiles', () => {
+    const { store } = makeStore({ phase: 'board' })
+    store.highlightTile({ column: 1, row: 2 })
+    expect(store.highlightedTile).toEqual({ column: 1, row: 2 })
+    store.highlightTile({ column: 9, row: 0 })
+    expect(store.highlightedTile).toEqual({ column: 1, row: 2 })
+    const played = store.game.rounds[0]?.categories[0]?.questions[0]
+    if (!played) throw new Error('sample board')
+    store.selectQuestion(played.id, 'C')
+    store.showBoard()
+    store.highlightTile({ column: 0, row: 0 })
+    expect(store.highlightedTile).not.toEqual({ column: 0, row: 0 })
+  })
+
+  it('clears the intro flag once the Display has played it', () => {
+    const { store } = makeStore({ phase: 'setup' })
+    store.startGame()
+    expect(store.boardIntroPending).toBe(true)
+    let changes = 0
+    store.subscribe(() => changes++)
+    store.finishBoardIntro()
+    store.finishBoardIntro()
+    expect(store.boardIntroPending).toBe(false)
+    expect(changes).toBe(1)
+  })
+})
