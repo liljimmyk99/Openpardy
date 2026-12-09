@@ -1,7 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { AppView } from '../../../../shared/ipc'
-import { send } from '../../../hooks/useApp'
-import { useShortcuts } from '../../../hooks/useShortcuts'
 import { ControlToolbar } from './components/ControlToolbar'
 import { TeamScoreStrip } from './components/teamScoreStrip/TeamScoreStrip'
 import { teamStripMode } from './controlView.helpers'
@@ -17,52 +15,18 @@ import { SetupPhase } from './phases/setup/SetupPhase'
 export function ControlView({ view }: { readonly view: AppView }) {
   const { game: state, availability } = view
   const mode = teamStripMode(state)
-  const when = (enabled: boolean, action: () => void) => (enabled ? action : undefined)
   const [buzzersOpenRequested, setBuzzersOpen] = useState(false)
   // The popover goes away with the Buzzers button when buzzers are turned off.
   const buzzersOpen = buzzersOpenRequested && availability.canOpenBuzzers
 
-  useShortcuts({
-    returnToBoard: when(availability.canReturnToBoard, () => {
-      send({ type: 'showBoard' })
-    }),
-    nextRound: when(availability.canAdvanceRound, () => {
-      send({ type: 'advanceRound' })
-    }),
-    finalOpenpardy: when(availability.canGoToFinal, () => {
-      send({ type: 'showFinalOpenpardy' })
-    }),
-    revealAnswer: when(availability.canRevealAnswer, () => {
-      send({ type: 'revealAnswer' })
-    }),
-    toggleTimer: when(availability.canControlTimer, () => {
-      send({ type: 'toggleTimer' })
-    }),
-    resetTimer: when(availability.canControlTimer, () => {
-      send({ type: 'resetTimer' })
-    }),
-    timerMinus5: when(availability.canControlTimer, () => {
-      send({ type: 'addTimerSeconds', seconds: -5 })
-    }),
-    timerPlus5: when(availability.canControlTimer, () => {
-      send({ type: 'addTimerSeconds', seconds: 5 })
-    }),
-    showDisplay: () => {
-      send({ type: 'showDisplay' })
-    },
-    buzzers: when(availability.canOpenBuzzers, () => {
-      setBuzzersOpen(!buzzersOpen)
-    }),
-    joinScreen: when(availability.canShowJoinScreen, () => {
-      send({ type: 'buzzerSetJoinScreen', visible: !view.buzzer.isJoinScreenOnDisplay })
-    }),
-    undo: when(state.canUndoScore, () => {
-      send({ type: 'undoScore' })
-    }),
-    redo: when(state.canRedoScore, () => {
-      send({ type: 'redoScore' })
-    }),
-  })
+  // Game ▸ Buzzers… (⇧⌘B) opens and closes the popover; main checks availability first.
+  useEffect(
+    () =>
+      window.openpardy.menu.onCommand((command) => {
+        if (command.type === 'toggleBuzzers') setBuzzersOpen((open) => !open)
+      }),
+    [],
+  )
 
   return (
     <div className={styles['root']} data-phase={state.phase}>

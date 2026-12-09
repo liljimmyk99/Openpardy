@@ -1,6 +1,9 @@
 import { randomInt } from 'node:crypto'
-import { app, clipboard, powerSaveBlocker, safeStorage, session } from 'electron'
+import { access, constants, readFile } from 'node:fs/promises'
+import { app, clipboard, dialog, powerSaveBlocker, safeStorage, session } from 'electron'
+import { boardPathFromArgv, OPENABLE_BOARD_EXTENSIONS } from '../core/board/openableBoard'
 import { SettingsKey } from '../core/settings/appSettings'
+import { BoardOpenCoordinator } from './boards/BoardOpenCoordinator'
 import { bundledGameBoards, listBundledGames } from './boards/BundledGames'
 import { electronOsRecents } from './boards/electronRecents'
 import { fileRecentsStorage, RecentBoards } from './boards/RecentBoards'
@@ -17,6 +20,7 @@ import { t } from './i18n'
 import { EditorSession } from './boards/EditorSession'
 import { registerEditorIpc } from './ipc/registerEditorIpc'
 import { registerIpc } from './ipc/registerIpc'
+import { installAppMenu, type AppMenu } from './menu/applicationMenu'
 import { AppLogger, setLogSink, stdoutSink } from './logging/AppLogger'
 import { isKeystoreBacked, SafeStorageHostTokenStore } from './persistence/HostTokenStore'
 import { SaveStore } from './persistence/SaveStore'
@@ -30,6 +34,18 @@ import { WindowManager } from './windows/WindowManager'
 import { IpcChannel } from '../shared/ipc'
 
 const windows = new WindowManager()
+
+/**
+ * Board files the OS hands the app (double-click, a drop on the Dock icon, a path on the command
+ * line). They wait here until the app has launched, then go to the board-open coordinator.
+ */
+let openBoard: ((filePath: string) => void) | undefined
+const queuedBoards: string[] = []
+function openFromOs(filePath: string): void {
+  AppLogger.control.info(`app: asked by the OS to open a board`)
+  if (openBoard) openBoard(filePath)
+  else queuedBoards.push(filePath)
+}
 
 // E2E tests run each launch against a fresh folder instead of the user's settings and save.
 const userDataOverride = process.env['OPENPARDY_USER_DATA']
@@ -137,7 +153,8 @@ async function launch(): Promise<void> {
     if (key === SettingsKey.buzzersEnabled) void host.buzzersEnabledChanged()
   })
 
-  registerIpc({ host, settingsHost, windows, recents, builtInGames, loadDeps })
+  // The menu is installed once the windows are up; the editor reports its undo steps to it.
+  const menu: { current?: AppMenu } = {}
   const editor = registerEditorIpc({
     host,
     windows,
@@ -146,7 +163,42 @@ async function launch(): Promise<void> {
     loadDeps,
     gamesDirectory,
     builtInGames,
+    onUndoState: (state) => menu.current?.setEditorUndo(state),
   })
+  const coordinator = new BoardOpenCoordinator({
+    recents,
+    loadDeps,
+    log: AppLogger.database,
+    readFile: (filePath) => readFile(filePath),
+    isReadable: (filePath) =>
+      access(filePath, constants.R_OK).then(
+        () => true,
+        () => false,
+      ),
+    pickFile: async () => {
+      const options = {
+        properties: ['openFile' as const],
+        filters: [
+          { name: t('launch.file_filter.boards'), extensions: [...OPENABLE_BOARD_EXTENSIONS] },
+        ],
+      }
+      const control = windows.control
+      const result = control
+        ? await dialog.showOpenDialog(control, options)
+        : await dialog.showOpenDialog(options)
+      return result.canceled ? undefined : result.filePaths[0]
+    },
+    isGameRunning: () => host.hasSelectedGame,
+    startGame: (boards) => {
+      host.startGame(boards)
+    },
+    editorHasUnsavedEdits: editor.hasUnsavedEdits,
+    openInEditor: editor.editDraft,
+    prompt: (prompt) => {
+      windows.show('control').webContents.send(IpcChannel.boardOpenPrompt, prompt)
+    },
+  })
+  registerIpc({ host, settingsHost, windows, recents, builtInGames, loadDeps, coordinator })
 
   // Unsaved edits in the editor ask first. Then tell phones the game ended before quitting, so
   // they don't wait for a host that's gone.
@@ -166,6 +218,23 @@ async function launch(): Promise<void> {
 
   await host.start()
   windows.show('control')
+  menu.current = installAppMenu({
+    host,
+    windows,
+    recents,
+    coordinator,
+    newBoard: editor.openNew,
+    isMac: process.platform === 'darwin',
+  })
+
+  openBoard = (filePath) => {
+    windows.show('control')
+    coordinator.open(filePath)
+  }
+  // Windows and Linux pass a double-clicked board on the command line.
+  const fromArgv = boardPathFromArgv(process.argv)
+  if (fromArgv !== undefined) queuedBoards.push(fromArgv)
+  for (const filePath of queuedBoards.splice(0)) openBoard(filePath)
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -174,8 +243,16 @@ if (!app.requestSingleInstanceLock()) {
   app.on('web-contents-created', (_event, contents) => {
     hardenWebContents(contents)
   })
-  app.on('second-instance', () => {
+  // A second launch (another board double-clicked on Windows or Linux) goes to this one.
+  app.on('second-instance', (_event, argv) => {
     windows.show('control')
+    const filePath = boardPathFromArgv(argv)
+    if (filePath !== undefined) openFromOs(filePath)
+  })
+  // macOS: a board double-clicked in Finder or dropped on the Dock icon, even before launch.
+  app.on('open-file', (event, filePath) => {
+    event.preventDefault()
+    openFromOs(filePath)
   })
   // Closing the Control window quits, on macOS too (as in Macpardy).
   app.on('window-all-closed', () => {

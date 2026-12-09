@@ -39,6 +39,7 @@ export type ShortcutKey =
   | 'delete'
   | 'tab'
   | 'space'
+  | 'f11'
   | (string & {})
 
 export interface ShortcutDefinition {
@@ -48,6 +49,21 @@ export interface ShortcutDefinition {
   readonly area: ShortcutArea
   /** Provided by the OS / Electron's default roles; listed so the window is complete. */
   readonly systemProvided?: boolean
+  /** The keys on Windows and Linux, when they differ from `command` → Ctrl (full screen: F11). */
+  readonly otherPlatforms?: {
+    readonly key: ShortcutKey
+    readonly modifiers: readonly ShortcutModifier[]
+  }
+}
+
+/** The key and modifiers a shortcut uses on this platform. */
+export function platformKeys(
+  id: AppShortcut,
+  isMac: boolean,
+): { readonly key: ShortcutKey; readonly modifiers: readonly ShortcutModifier[] } {
+  const definition: ShortcutDefinition = SHORTCUTS[id]
+  if (!isMac && definition.otherPlatforms !== undefined) return definition.otherPlatforms
+  return { key: definition.key, modifiers: definition.modifiers }
 }
 
 const command: readonly ShortcutModifier[] = ['command']
@@ -139,6 +155,7 @@ export const SHORTCUTS = {
     modifiers: ['command', 'control'],
     area: 'view',
     systemProvided: true,
+    otherPlatforms: { key: 'f11', modifiers: [] },
   },
   closeWindow: {
     titleKey: 'menu.window.close',
@@ -209,6 +226,7 @@ const NAMED_KEYS: Readonly<Record<string, string>> = {
   Backspace: 'delete',
   Tab: 'tab',
   ' ': 'space',
+  F11: 'f11',
 }
 
 /** The catalog key a DOM `KeyboardEvent.key` stands for (`ArrowLeft` → `left`, `B` → `b`). */
@@ -221,7 +239,7 @@ export function keyFromEvent(key: string): string {
  * `+` also matches `=` (the same physical key) and ignores Shift, which typing `+` needs.
  */
 export function matchesShortcut(id: AppShortcut, press: KeyPress, isMac: boolean): boolean {
-  const definition: ShortcutDefinition = SHORTCUTS[id]
+  const definition = platformKeys(id, isMac)
   const key = keyFromEvent(press.key)
   const isPlus = definition.key === '+'
   if (isPlus ? key !== '+' && key !== '=' : key !== definition.key) return false

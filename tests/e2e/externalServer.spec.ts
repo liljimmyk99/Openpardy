@@ -10,7 +10,7 @@
 // --password-store=basic switch Playwright adds (see osKeystore.cjs).
 
 import { chromium, expect, test } from '@playwright/test'
-import { playBuiltInGame, skipWalkthrough } from './flows'
+import { clickMenu, playBuiltInGame, skipWalkthrough } from './flows'
 import { freshUserData, launchApp } from './launch'
 
 const serverUrl = process.env['OPENPARDY_E2E_SERVER_URL'] ?? ''
@@ -29,7 +29,7 @@ test('hosts a game through a self-hosted buzzer server', async () => {
 
     // Settings: external server, its address and the host token.
     const settingsPromise = app.waitForEvent('window')
-    await control.keyboard.press(process.platform === 'darwin' ? 'Meta+Comma' : 'Control+Comma')
+    await clickMenu(app, 'app.settings')
     const settings = await settingsPromise
     await settings.getByRole('tab', { name: 'Buzzers' }).click()
     await settings.getByLabel('External server (phones anywhere)').check()

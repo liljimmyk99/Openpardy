@@ -2,7 +2,9 @@
 // Display (⌘D) and reused after that. Closing Control quits the app, as in Macpardy; closing
 // Display just closes it. Settings opens with ⌘, (Ctrl+,) or from the Buzzers popover. The board
 // editor opens from New Board / Edit Board; its unsaved-changes guard is installed by
-// `registerEditorIpc`. The logs and shortcuts windows join in later issues.
+// `registerEditorIpc`. Keyboard Shortcuts opens with ⌘/ (Ctrl+/) or the toolbar button. The
+// logs window joins in #9. The Window menu and the macOS Dock menu list these windows, so every
+// open, close, focus, minimize and restore is reported through `onWindowsChanged`.
 
 import { app, BrowserWindow, screen } from 'electron'
 import { t } from '../i18n'
@@ -10,7 +12,7 @@ import { AppLogger } from '../logging/AppLogger'
 import { loadRoute, preloadPath } from './loadRoute'
 import { secureWebPreferences } from './webPreferences'
 
-export type WindowKind = 'control' | 'display' | 'settings' | 'editor'
+export type WindowKind = 'control' | 'display' | 'settings' | 'editor' | 'shortcuts'
 
 interface WindowSpec {
   readonly width: number
@@ -19,6 +21,7 @@ interface WindowSpec {
   readonly minHeight: number
   readonly title: string
   readonly fullscreenable?: boolean
+  readonly resizable?: boolean
 }
 
 const SPECS: Record<WindowKind, WindowSpec> = {
@@ -45,6 +48,16 @@ const SPECS: Record<WindowKind, WindowSpec> = {
     title: t('window.editor.title'),
     fullscreenable: false,
   },
+  // Macpardy's Keyboard Shortcuts window: a fixed 420 × 600, never full screen.
+  shortcuts: {
+    width: 420,
+    height: 600,
+    minWidth: 420,
+    minHeight: 600,
+    title: t('window.shortcuts.title'),
+    fullscreenable: false,
+    resizable: false,
+  },
 }
 
 /** Called on a window's `close`; call `event.preventDefault()` to keep it open. */
@@ -54,6 +67,7 @@ export class WindowManager {
   readonly #windows = new Map<WindowKind, BrowserWindow>()
   readonly #closeGuards = new Map<WindowKind, CloseGuard>()
   readonly #closedHandlers = new Map<WindowKind, () => void>()
+  readonly #changeListeners = new Set<() => void>()
 
   get control(): BrowserWindow | undefined {
     return this.#live('control')
@@ -77,6 +91,26 @@ export class WindowManager {
     this.#closedHandlers.set(kind, handler)
   }
 
+  /** Calls `listener` whenever a window opens, closes, gains focus, minimizes or restores. */
+  onWindowsChanged(listener: () => void): () => void {
+    this.#changeListeners.add(listener)
+    return () => this.#changeListeners.delete(listener)
+  }
+
+  /** The kind of the app window showing `contents`, if it is one. */
+  kindOf(contents: Electron.WebContents): WindowKind | undefined {
+    for (const [kind, window] of this.#windows) {
+      if (!window.isDestroyed() && window.webContents === contents) return kind
+    }
+    return undefined
+  }
+
+  /** The kind of the focused app window, if one has focus. */
+  focusedKind(): WindowKind | undefined {
+    const focused = BrowserWindow.getFocusedWindow()
+    return focused === null ? undefined : this.kindOf(focused.webContents)
+  }
+
   /** Whether the window is open. */
   isOpen(kind: WindowKind): boolean {
     return this.#live(kind) !== undefined
@@ -98,6 +132,10 @@ export class WindowManager {
     return window
   }
 
+  #changed(): void {
+    for (const listener of this.#changeListeners) listener()
+  }
+
   #live(kind: WindowKind): BrowserWindow | undefined {
     const window = this.#windows.get(kind)
     return window && !window.isDestroyed() ? window : undefined
@@ -114,6 +152,7 @@ export class WindowManager {
       minHeight: spec.minHeight,
       title: spec.title,
       ...(spec.fullscreenable === undefined ? {} : { fullscreenable: spec.fullscreenable }),
+      ...(spec.resizable === undefined ? {} : { resizable: spec.resizable }),
       show: false,
       backgroundColor: '#0a1f61',
       webPreferences: secureWebPreferences(preloadPath()),
@@ -125,6 +164,11 @@ export class WindowManager {
     window.once('ready-to-show', () => {
       window.show()
     })
+    for (const event of ['show', 'hide', 'focus', 'blur', 'minimize', 'restore'] as const) {
+      window.on(event as 'show', () => {
+        this.#changed()
+      })
+    }
     window.on('close', (event) => {
       this.#closeGuards.get(kind)?.(event)
     })
@@ -132,6 +176,7 @@ export class WindowManager {
       this.#windows.delete(kind)
       this.#closedHandlers.get(kind)?.()
       AppLogger.control.debug(`nav: ${kind} window closed`)
+      this.#changed()
       // Closing Control quits the app, with Display open or not (Macpardy's app delegate).
       if (kind === 'control') app.quit()
     })

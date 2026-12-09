@@ -374,8 +374,10 @@
   "logs.team.all": "All Teams",
   "logs.window.title": "Logs",
   "menu.app.settings": "Settings…",
+  "menu.edit": "Edit",
   "menu.edit.redo": "Redo",
   "menu.edit.undo": "Undo",
+  "menu.file": "File",
   "menu.file.clear_menu": "Clear Menu",
   "menu.file.import_board": "Import Board…",
   "menu.file.new_board": "New Board",
@@ -392,10 +394,13 @@
   "menu.game.timer.reset": "Reset Timer",
   "menu.game.timer.start": "Start Timer",
   "menu.game.timer.toggle": "Start / Pause Timer",
+  "menu.help": "Help",
   "menu.help.keyboard_shortcuts": "Keyboard Shortcuts",
   "menu.help.show_logs": "Show Logs",
   "menu.help.show_walkthrough": "Show Walkthrough",
+  "menu.view": "View",
   "menu.view.full_screen": "Enter / Exit Full Screen",
+  "menu.window": "Window",
   "menu.window.close": "Close Window",
   "menu.window.minimize": "Minimize",
   "new_game.csv.continue_anyway": "Play Anyway",
@@ -510,5 +515,6 @@
   "window.control.title": "Control",
   "window.display.title": "Display",
   "window.editor.title": "Create Openpardy Game",
-  "window.settings.title": "Settings"
+  "window.settings.title": "Settings",
+  "window.shortcuts.title": "Keyboard Shortcuts"
 }

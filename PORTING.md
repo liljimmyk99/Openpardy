@@ -310,13 +310,11 @@ Nested private types move with their parent unless listed.
 | Swift | Openpardy |
 |---|---|
 | `MacpardyApp` (scenes, `hasSelectedGame`, all `.onChange` wiring) | `main/index.ts` (lifecycle) + `main/windows/WindowManager.ts` (scenes) + `main/game/GameHost.ts` (`hasSelectedGame`, start/resume/complete, auto-save, phase → sound cue; the buzzer `.onChange` wiring joins in #5) + `main/ipc/registerIpc.ts` (channels from `shared/ipc.ts`, payloads checked by `main/ipc/schemas.ts`) |
-| `MacpardyAppDelegate` | `main/app/quitGuard.ts`, `main/app/controlWindowQuits.ts`, `main/app/dockMenu.ts`, `main/logging/flushOnQuit.ts` |
+| `MacpardyAppDelegate` | `main/index.ts` (quit guard, open-file, argv, second instance), `WindowManager` (Control quits), `main/menu/applicationMenu.ts` (Dock menu) |
 | `ClosureMenuItem` | not needed (Electron `MenuItem.click`) |
 | `CompleteGameAction` (`\.completeGame`) | `GameHost.completeGame()` intent |
-| `DockMenuBuilder` (+ `WindowInfo`, `Entry`) | `core/windows/dockMenuEntries.ts` (pure, tested) + `main/app/dockMenu.ts` |
-| `Commands/GameCommands` | `main/menu/gameMenu.ts` |
-| `Commands/FileCommands` | `main/menu/fileMenu.ts` |
-| `Commands/HelpCommands` | `main/menu/helpMenu.ts` |
+| `DockMenuBuilder` (+ `WindowInfo`, `Entry`) | `core/windows/dockMenuEntries.ts` (pure, tested); the Dock menu is built in `main/menu/applicationMenu.ts` |
+| `Commands/GameCommands`, `FileCommands`, `HelpCommands` (+ the stock app, Edit, View, Window menus) | `core/menu/menuModel.ts` (the menus as data, tested) + `main/menu/applicationMenu.ts` (Electron menu, commands, rebuild on change) |
 | `Commands/GameCommandAvailability` | `core/game/commandAvailability.ts` (used by menus and `ControlToolbar`) |
 | `Commands/ShortcutCatalog` (`ShortcutArea`, `AppShortcut`, `ShortcutGroups`) | `core/shortcuts/catalog.ts` (`ShortcutArea`, `AppShortcut`, `shortcutGroups`), with per-platform accelerators |
 | `Commands/ShortcutFormatter` | `core/shortcuts/formatter.ts` (⌘ glyphs on macOS, `Ctrl+` text elsewhere) |
@@ -339,7 +337,7 @@ Nested private types move with their parent unless listed.
 | `BoardNavigator`, `BoardPosition`, `BoardDirection` | `core/model/boardNavigator.ts` |
 | `BoardDefaults` | `core/model/boardDefaults.ts` (strings via injected `t`) |
 | `BoardEditorSession` (+ `CloseRequest`) | `main/boards/EditorSession.ts` (mailbox: pending draft, boards to play, close requests) |
-| `BoardOpenCoordinator` (+ `PendingBoard`, `PendingReplacement`, `PendingEdit`) | `main/boards/BoardOpenCoordinator.ts`; its dialogs rendered by `renderer/windows/control/BoardOpenDialogs.tsx` |
+| `BoardOpenCoordinator` (+ `PendingBoard`, `PendingReplacement`, `PendingEdit`) | `main/boards/BoardOpenCoordinator.ts`; its dialogs rendered by `renderer/windows/control/dialogs/BoardOpenDialogs.tsx`; OS open paths picked by `core/board/openableBoard.ts` |
 | `WalkthroughCoordinator` | `core/walkthrough/coordinator.ts` (pure: availability + "seen" store injected), hosted by `main/game/GameHost.ts`; seen flag in `SettingsStore` |
 
 ### 6.3 Services (`Macpardy/Services/`)
@@ -608,9 +606,9 @@ reconstructs that session; settings persist and clamp.
 
 Issue #4 split this phase: the Sound menu, `SoundPlayer` and Display animations moved to #7
 (done there, with the Sound and Game settings panes),
-and `BoardOpenCoordinator` (Import, Open Recent, OS open) and the app menus to #8. Main
-already emits sound cues, and each window handles its game shortcuts from the catalog until
-the menus take them over.
+and `BoardOpenCoordinator` (Import, Open Recent, OS open) and the app menus to #8 (done
+there: the menus own every shortcut except the board's plain keys and the editor's ⌘S, ⌘Z and
+⇧⌘Z).
 
 **Exit (milestone A):** a full three-round game with buzzers off can be hosted on each OS;
 kill-and-resume works; checklist sections 1, 3, 5 (non-buzzer rows) ticked.
@@ -688,9 +686,9 @@ one is possible.
 - [x] Launch screen tiles: Play, New Board, Edit Board; "Take the tour" link
 - [ ] Resume banner (round, team count) with Resume / Discard (Discard confirms)
 - [ ] Play: built-in game picker + "Load my own file…"; resume-or-new prompt when a save exists
-- [ ] File ▸ New Board (⌘N), Import Board… (⌘O) for `.openpardy`/`.macpardy`/`.json`/`.zip`/`.csv`
-- [ ] File ▸ Open Recent: last 10, newest first, Clear Menu, "No Recent Boards", missing file → error + removed
-- [ ] Play / Edit / Cancel after picking a file; "End the current game and open this board?" mid-game
+- [x] File ▸ New Board (⌘N), Import Board… (⌘O) for `.openpardy`/`.macpardy`/`.json`/`.zip`/`.csv`
+- [x] File ▸ Open Recent: last 10, newest first, Clear Menu, "No Recent Boards", missing file → error + removed
+- [x] Play / Edit / Cancel after picking a file; "End the current game and open this board?" mid-game
 - [ ] Opening a board from the OS (double-click, drag to dock/taskbar, argv on Win/Linux)
 - [x] Edit Board: built-in opens as a copy (`<Title> copy.json`), originals never written
 - [ ] Load error sheet listing every problem with JSON field path or CSV row/column; nothing partly loaded
@@ -726,7 +724,7 @@ one is possible.
 - [ ] Next Round (⌘→) with board intro per round; not on resume or returning from a clue
 - [ ] Score undo/redo (Award Points, Deduct Points, Reset Score) syncs phones; cleared on start/resume/round advance
 - [ ] Display window (⌘D) from launch screen or game: waiting screen, every phase full-screen with scoreboard; can be moved to a second screen and made full-screen
-- [ ] Window list in dock menu (macOS) / Window menu (all), active one checked, brings minimized windows forward
+- [x] Window list in dock menu (macOS) / Window menu (all), active one checked, brings minimized windows forward
 - [ ] Closing Control quits the app (with the editor prompt if needed)
 
 ### Sound
@@ -779,8 +777,8 @@ one is possible.
 - [ ] Log volume for a scripted 4-team game within the same order as Macpardy (~1,700 lines)
 
 ### Keyboard shortcuts and help
-- [ ] Every shortcut from Macpardy `features.md` §7, defined once in the catalog, no collisions or reserved keys (tested per platform)
-- [ ] Keyboard Shortcuts window (⌘/) grouped by area, built from the catalog, platform glyphs
+- [x] Every shortcut from Macpardy `features.md` §7, defined once in the catalog, no collisions or reserved keys (tested per platform)
+- [x] Keyboard Shortcuts window (⌘/) grouped by area, built from the catalog, platform glyphs
 - [ ] First-launch walkthrough, Help ▸ Show Walkthrough, `walkthroughSeen` setting
 
 ### Distribution
@@ -793,7 +791,7 @@ one is possible.
 |---|---|
 | Two implementations of the buzzer rules (Swift in the server, TS in the app) drift | Port tests 1:1; add a shared conformance suite (JSON message transcripts) and run it against both the TS room and the Swift server in CI; protocol changes land in both in the same release |
 | Timer drift and responsiveness when the app is in the background | Anchor-based timers, `backgroundThrottling: false` on Control/Display, power save blocker while the server runs |
-| Edit ▸ Undo routing (score undo, editor undo, text-field undo) | Custom Edit menu items: if a text input has focus and the editor isn't coalescing typing, use `webContents.undo()`; otherwise route to the window's stack. Port `EditorUndoController.registersTypingSteps` behaviour and cover with e2e. Until #8 the editor handles ⌘Z / ⇧⌘Z itself, in text fields too (its steps coalesce typing, so the field's own undo is skipped), and shows Undo / Redo buttons named by step |
+| Edit ▸ Undo routing (score undo, editor undo, text-field undo) | Custom Edit menu items: if a text input has focus and the editor isn't coalescing typing, use `webContents.undo()`; otherwise route to the window's stack. Port `EditorUndoController.registersTypingSteps` behaviour and cover with e2e. Done in #8: Control runs a focused field's own undo, else the score steps; the editor keeps handling ⌘Z / ⇧⌘Z itself, in text fields too (its steps coalesce typing, so the field's own undo is skipped), tells main the step names for the menu, and keeps its Undo / Redo buttons; other windows use `webContents.undo()` |
 | HEIC/BMP decoding outside macOS | D6 fallbacks; tests with fixtures for every accepted format on all three OSes |
 | Firewall prompts block phones on Windows | Walkthrough and setup panel explain the prompt; troubleshooting doc per OS; log listener start with bound addresses |
 | Linux secret storage unavailable | `safeStorage.isEncryptionAvailable()` false → external server disabled with an explanation |

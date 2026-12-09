@@ -4,6 +4,10 @@
  */
 import type {
   AppIntent,
+  BoardOpenAnswer,
+  BoardOpenPrompt,
+  UndoMenuStateView,
+  WindowMenuCommand,
   CsvSaveAndPlayResult,
   CsvTemplateResult,
   CsvUploadResult,
@@ -58,6 +62,8 @@ export interface OpenpardyApi {
     onCloseRequest(listener: (reason: EditorCloseReason) => void): () => void
     /** Answers a close request: whether the close or quit goes ahead. */
     resolveClose(proceed: boolean): void
+    /** Tells main the editor's Undo / Redo steps, for the Edit menu. */
+    setUndoState(state: UndoMenuStateView): void
   }
   readonly csv: {
     saveTemplate(): Promise<CsvTemplateResult>
@@ -73,6 +79,19 @@ export interface OpenpardyApi {
     send(intent: SettingsIntent): void
     /** Opens the Settings window, or brings it forward. */
     open(): void
+  }
+  readonly menu: {
+    /** Calls `listener` when a menu item asks this window to act (Undo, Redo, Buzzers…). */
+    onCommand(listener: (command: WindowMenuCommand) => void): () => void
+  }
+  readonly shortcuts: {
+    /** Opens the Keyboard Shortcuts window, or brings it forward. */
+    open(): void
+  }
+  readonly boardOpen: {
+    /** Control: calls `listener` with each question about a board being opened. */
+    subscribe(listener: (prompt: BoardOpenPrompt) => void): () => void
+    answer(answer: BoardOpenAnswer): void
   }
   log(entry: RendererLogEntry): void
 }

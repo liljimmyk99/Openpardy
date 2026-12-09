@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { skipWalkthrough } from './flows'
+import { clickMenu, skipWalkthrough } from './flows'
 import { freshUserData, launchApp } from './launch'
-
-const settingsShortcut = process.platform === 'darwin' ? 'Meta+Comma' : 'Control+Comma'
 
 test('Settings panes change, stay in step with the Sound menu, and persist', async () => {
   const userData = freshUserData()
@@ -12,7 +10,7 @@ test('Settings panes change, stay in step with the Sound menu, and persist', asy
     await skipWalkthrough(control)
 
     const settingsPromise = app.waitForEvent('window')
-    await control.keyboard.press(settingsShortcut)
+    await clickMenu(app, 'app.settings')
     const settings = await settingsPromise
 
     // Sound opens first.
@@ -59,7 +57,7 @@ test('Settings panes change, stay in step with the Sound menu, and persist', asy
     const control = await app.firstWindow()
     await expect(control.getByRole('button', { name: /^Play/ })).toBeVisible()
     const settingsPromise = app.waitForEvent('window')
-    await control.keyboard.press(settingsShortcut)
+    await clickMenu(app, 'app.settings')
     const settings = await settingsPromise
     await expect(settings.getByLabel('Background Music')).not.toBeChecked()
     await settings.getByRole('tab', { name: 'Game' }).click()

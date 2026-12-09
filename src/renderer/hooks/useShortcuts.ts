@@ -1,5 +1,7 @@
-// In-window keyboard shortcuts from the catalog (core/shortcuts/catalog.ts). The app menu
-// takes these over in #8; until then each window handles its own keys.
+// In-window keyboard shortcuts from the catalog (core/shortcuts/catalog.ts). The app menu owns
+// almost every shortcut (main/menu/applicationMenu.ts); this is for the few that belong to a
+// window's own buttons, like the editor's ⌘S. A key handled here is `preventDefault`ed, so the
+// menu doesn't run it a second time.
 import { useEffect, useRef } from 'react'
 import { matchesShortcut, ALL_SHORTCUTS, type AppShortcut } from '../../core/shortcuts/catalog'
 import { formatShortcut } from '../../core/shortcuts/formatter'

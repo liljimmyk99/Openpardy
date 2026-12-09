@@ -9,6 +9,8 @@ import { MAX_IMAGE_ENTRY_BYTES } from '../boards/BoardPackage'
 import { TEAM_MAX_COUNT } from '../../core/model/team'
 import type {
   AppIntent,
+  BoardOpenAnswer,
+  UndoMenuStateView,
   EditorOpenRequest,
   EditorSaveRequest,
   RendererLogEntry,
@@ -226,5 +228,31 @@ export function parseBoolean(payload: unknown): boolean | undefined {
 
 export function parseCloseResolution(payload: unknown): { proceed: boolean } | undefined {
   const result = z.object({ proceed: z.boolean() }).safeParse(payload)
+  return result.success ? result.data : undefined
+}
+
+const undoStepName = z.string().min(1).max(100)
+
+const undoMenuStateSchema = z.object({
+  canUndo: z.boolean(),
+  canRedo: z.boolean(),
+  undoName: undoStepName.optional(),
+  redoName: undoStepName.optional(),
+})
+
+/** The editor's Undo / Redo state, for the Edit menu. */
+export function parseUndoMenuState(payload: unknown): UndoMenuStateView | undefined {
+  const result = undoMenuStateSchema.safeParse(payload)
+  return result.success ? (result.data as UndoMenuStateView) : undefined
+}
+
+const boardOpenAnswerSchema = z.object({
+  id: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  choice: z.enum(['play', 'edit', 'confirm', 'cancel']),
+})
+
+/** The Control window's answer to a board-open prompt. */
+export function parseBoardOpenAnswer(payload: unknown): BoardOpenAnswer | undefined {
+  const result = boardOpenAnswerSchema.safeParse(payload)
   return result.success ? result.data : undefined
 }

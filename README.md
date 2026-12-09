@@ -20,9 +20,9 @@ backend, no internet needed.
 > **Status: early port.** You can build and edit boards in the board editor (or import a
 > CSV), then host a game on the Control and Display windows, with teams buzzing in from their
 > phones over your Wi-Fi or through a self-hosted buzzer server. Sound effects, board music and
-> Display animations play as in Macpardy, and Settings has its Sound, Game and Buzzers tabs.
-> The app menus, Logs and Keyboard Shortcuts windows arrive next; see
-> [`PORTING.md`](PORTING.md) for the plan and the parity checklist.
+> Display animations play as in Macpardy, Settings has its Sound, Game and Buzzers tabs, and
+> the File, Edit, Game, Window and Help menus and the Keyboard Shortcuts window are in. The Logs
+> window arrives next; see [`PORTING.md`](PORTING.md) for the plan and the parity checklist.
 
 ### Phone buzzers
 
@@ -104,13 +104,21 @@ full conventions.
 
 ## Keyboard shortcuts
 
-During a game the Control window takes these keys (⌘ on macOS, Ctrl on Windows and Linux).
-They are defined once in `src/core/shortcuts/catalog.ts`; the app menus take them over later.
+Shortcuts use ⌘ on macOS and Ctrl on Windows and Linux. They are defined once in
+`src/core/shortcuts/catalog.ts`, and Help ▸ Keyboard Shortcuts (⌘/ or Ctrl+/, or the
+**Shortcuts** button in the Control toolbar) lists them all. Everything except the board's
+arrow keys and the editor's own keys is in a menu, so it works from any window; the **Game**
+menu greys out items that don't apply.
 
 | Keys | Action |
 |---|---|
-| Arrow keys | Move the board highlight (shown on the Display too) |
-| Return / Space | Open the highlighted clue |
+| ⌘N / Ctrl+N | File ▸ New Board (opens the board editor) |
+| ⌘O / Ctrl+O | File ▸ Import Board… (then Play or Edit); **Open Recent** lists the last 10 boards |
+| ⌘, / Ctrl+, | Settings (Sound, Game, Buzzers); Edit ▸ Settings… on Windows and Linux |
+| ⌘/ / Ctrl+/ | Keyboard Shortcuts window |
+| ⌥⌘L / Ctrl+Alt+L | Help ▸ Show Logs (listed, but off until the Logs window lands) |
+| Arrow keys | Board: move the highlight (shown on the Display too) |
+| Return / Space | Board: open the highlighted clue |
 | ⌘B / Ctrl+B | Return to Board |
 | ⌘→ / Ctrl+Right | Next Round |
 | ⌘F / Ctrl+F | Final Openpardy |
@@ -118,14 +126,13 @@ They are defined once in `src/core/shortcuts/catalog.ts`; the app menus take the
 | ⌘D / Ctrl+D | Show Display |
 | ⌘J / Ctrl+J | Show or hide the join screen (QR and PIN) on the Display |
 | ⇧⌘B / Ctrl+Shift+B | Open the Buzzers popover |
-| ⌘, / Ctrl+, | Settings (Sound, Game, Buzzers) |
 | ⌘T / Ctrl+T | Start / pause the timer |
 | ⌘← / Ctrl+Left | Reset the timer |
 | ⌘− / Ctrl+− | Timer −5 s |
 | ⌘+ / Ctrl++ | Timer +5 s |
-| ⌘Z / Ctrl+Z | Undo score change |
-| ⇧⌘Z / Ctrl+Shift+Z | Redo score change |
-| ⌘N / Ctrl+N | New Board (opens the board editor) |
+| ⌘Z / Ctrl+Z | Edit ▸ Undo: the score change (Control) or the text being typed |
+| ⇧⌘Z / Ctrl+Shift+Z | Edit ▸ Redo |
+| ⌃⌘F / F11 | Enter or leave full screen (put the Display on the TV first) |
 
 In the board editor:
 

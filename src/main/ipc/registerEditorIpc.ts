@@ -5,7 +5,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { app, dialog, ipcMain, type BrowserWindow, type OpenDialogOptions } from 'electron'
-import { makeBoards, trimmedTitle } from '../../core/board/boardDraft'
+import { makeBoards, trimmedTitle, type BoardDraft } from '../../core/board/boardDraft'
 import {
   CsvImportError,
   defaultTextWarnings,
@@ -27,6 +27,7 @@ import {
   type EditorOpenRequest,
   type EditorOpenResult,
   type EditorSaveResult,
+  type UndoMenuStateView,
 } from '../../shared/ipc'
 import { loadBoardDraft, splitFileName, type LoadDeps } from '../boards/BoardLoader'
 import {
@@ -50,6 +51,7 @@ import {
   parseCloseResolution,
   parseEditorOpenRequest,
   parseEditorSaveRequest,
+  parseUndoMenuState,
 } from './schemas'
 
 export interface EditorIpcDeps {
@@ -61,6 +63,19 @@ export interface EditorIpcDeps {
   /** Where the built-in games are, if the app has any. */
   readonly gamesDirectory: string | undefined
   readonly builtInGames: () => Promise<readonly BuiltInGameItem[]>
+  /** The editor's Undo / Redo steps changed (for the Edit menu). */
+  readonly onUndoState: (state: UndoMenuStateView) => void
+}
+
+/** What the rest of main uses the editor for. */
+export interface EditorControls {
+  /** Called first by the app's `before-quit`: true means a prompt is showing and the quit waits. */
+  readonly interceptQuit: () => boolean
+  /** File ▸ New Board: a new board in the editor, or the open editor brought forward. */
+  readonly openNew: () => void
+  /** Opens `draft` (a board file) in the editor; the caller has already asked about edits. */
+  readonly editDraft: (draft: BoardDraft) => void
+  readonly hasUnsavedEdits: () => boolean
 }
 
 /** Boards the Edit Board picker opens: packages, JSON and CSV. */
@@ -83,12 +98,8 @@ const issueItem = (issue: CsvIssue): CsvIssueItem => {
   return location === undefined ? { message } : { location, message }
 }
 
-/**
- * Registers the editor and CSV channels and installs the close and quit guards. Returns
- * `interceptQuit`, which the app's `before-quit` calls first: true means a prompt is showing
- * and the quit waits for it.
- */
-export function registerEditorIpc(deps: EditorIpcDeps): { interceptQuit: () => boolean } {
+/** Registers the editor and CSV channels and installs the close and quit guards. */
+export function registerEditorIpc(deps: EditorIpcDeps): EditorControls {
   const { host, windows, recents, session, loadDeps } = deps
   const log = AppLogger.control
 
@@ -139,6 +150,11 @@ export function registerEditorIpc(deps: EditorIpcDeps): { interceptQuit: () => b
     if (resolution === undefined) return
     const request = session.finishClose(resolution.proceed)
     if (resolution.proceed && request === 'closeWindow') windows.editor?.destroy()
+  })
+
+  ipcMain.on(IpcChannel.editorUndoState, (_event, payload: unknown) => {
+    const state = parseUndoMenuState(payload)
+    if (state !== undefined) deps.onUndoState(state)
   })
 
   ipcMain.on(IpcChannel.editorSetDirty, (_event, payload: unknown) => {
@@ -374,5 +390,15 @@ export function registerEditorIpc(deps: EditorIpcDeps): { interceptQuit: () => b
     return { kind: 'started' }
   })
 
-  return { interceptQuit }
+  return {
+    interceptQuit,
+    openNew: () => {
+      void openInEditor({ kind: 'new' })
+    },
+    editDraft: (draft) => {
+      session.edit({ draft, isExisting: true })
+      showEditor()
+    },
+    hasUnsavedEdits: () => session.hasUnsavedEdits && windows.isOpen('editor'),
+  }
 }

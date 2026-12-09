@@ -11,10 +11,17 @@ import type { SettingsHost } from '../settings/SettingsHost'
 import { t } from '../i18n'
 import { AppLogger } from '../logging/AppLogger'
 import { fileKind, loadGame, splitFileName, type LoadDeps } from '../boards/BoardLoader'
+import type { BoardOpenCoordinator } from '../boards/BoardOpenCoordinator'
 import type { RecentBoards } from '../boards/RecentBoards'
 import type { WindowManager } from '../windows/WindowManager'
 import { errorText, loadProblemItems } from './loadProblems'
-import { parseIntent, parseLogEntry, parseQuestionId, parseSettingsIntent } from './schemas'
+import {
+  parseBoardOpenAnswer,
+  parseIntent,
+  parseLogEntry,
+  parseQuestionId,
+  parseSettingsIntent,
+} from './schemas'
 
 export interface IpcDeps {
   readonly host: GameHost
@@ -23,6 +30,7 @@ export interface IpcDeps {
   readonly recents: RecentBoards
   readonly builtInGames: () => Promise<readonly BuiltInGameItem[]>
   readonly loadDeps: LoadDeps
+  readonly coordinator: BoardOpenCoordinator
 }
 
 /** Board files the launch screen's Play picker opens (Macpardy: `.macpardy` and `.json`). */
@@ -35,6 +43,7 @@ export function registerIpc({
   recents,
   builtInGames,
   loadDeps,
+  coordinator,
 }: IpcDeps): void {
   const subscriptions = new Map<number, () => void>()
 
@@ -93,6 +102,27 @@ export function registerIpc({
 
   ipcMain.on(IpcChannel.openSettings, () => {
     windows.show('settings')
+  })
+
+  ipcMain.on(IpcChannel.openShortcuts, () => {
+    windows.show('shortcuts')
+  })
+
+  // A Control window that has just loaded shows the question that's still open.
+  ipcMain.on(IpcChannel.boardOpenSubscribe, (event) => {
+    const prompt = coordinator.currentPrompt
+    if (prompt !== undefined) event.sender.send(IpcChannel.boardOpenPrompt, prompt)
+  })
+
+  ipcMain.on(IpcChannel.boardOpenAnswer, (_event, payload: unknown) => {
+    const answer = parseBoardOpenAnswer(payload)
+    if (answer === undefined) {
+      AppLogger.control.warning('Ignored an invalid board-open answer from a window')
+      return
+    }
+    coordinator.answer(answer).catch((error: unknown) => {
+      AppLogger.database.error(`Opening a board failed: ${errorText(error)}`)
+    })
   })
 
   ipcMain.on(IpcChannel.log, (_event, payload: unknown) => {

@@ -1,0 +1,48 @@
+.root {
+  height: 100%;
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+  background: var(--color-panel-blue);
+  color: var(--color-foreground);
+  font: var(--font-body);
+}
+
+.section {
+  margin-bottom: 18px;
+}
+
+.heading {
+  margin: 0 0 6px;
+  color: var(--color-foreground-secondary);
+  font: var(--font-headline);
+}
+
+.rows {
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--color-separator);
+  border-radius: 8px;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-separator);
+}
+
+.title {
+  margin: 0;
+}
+
+.keys {
+  margin: 0;
+  color: var(--color-foreground-secondary);
+  font-family: var(--font-family-mono);
+  white-space: nowrap;
+}

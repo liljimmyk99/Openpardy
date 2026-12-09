@@ -187,6 +187,25 @@ function BoardEditor() {
     { inEditable: ['saveGame', 'undo', 'redo'] },
   )
 
+  // Edit ▸ Undo / Redo name the editor's steps while it has focus, and run them when chosen.
+  const { undoName, redoName, undo: runUndo, redo: runRedo } = undo
+  useEffect(() => {
+    window.openpardy.editor.setUndoState({
+      canUndo: undoName !== undefined,
+      canRedo: redoName !== undefined,
+      ...(undoName === undefined ? {} : { undoName }),
+      ...(redoName === undefined ? {} : { redoName }),
+    })
+  }, [undoName, redoName])
+  useEffect(
+    () =>
+      window.openpardy.menu.onCommand((command) => {
+        if (command.type === 'undo') runUndo()
+        else if (command.type === 'redo') runRedo()
+      }),
+    [runUndo, runRedo],
+  )
+
   if (draft === undefined) return null
 
   const change = (next: BoardDraft) => {

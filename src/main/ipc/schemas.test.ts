@@ -3,11 +3,13 @@ import type { AppIntent } from '../../shared/ipc'
 import { makeTestDraft } from '../testing/boards'
 import {
   EDITOR_TEXT_MAX_LENGTH,
+  parseBoardOpenAnswer,
   parseEditorOpenRequest,
   parseEditorSaveRequest,
   parseIntent,
   parseLogEntry,
   parseQuestionId,
+  parseUndoMenuState,
   RENDERER_LOG_MAX_LENGTH,
 } from './schemas'
 
@@ -106,5 +108,34 @@ describe('parseEditorOpenRequest', () => {
     })
     expect(parseEditorOpenRequest({ kind: 'builtIn', gameId: '', force: false })).toBeUndefined()
     expect(parseEditorOpenRequest({ kind: 'path', path: '/etc/passwd' })).toBeUndefined()
+  })
+})
+
+describe('parseUndoMenuState', () => {
+  it('accepts the editor’s undo state', () => {
+    expect(parseUndoMenuState({ canUndo: true, canRedo: false, undoName: 'Edit Clue' })).toEqual({
+      canUndo: true,
+      canRedo: false,
+      undoName: 'Edit Clue',
+    })
+  })
+
+  it('rejects wrong types and overlong names', () => {
+    expect(parseUndoMenuState({ canUndo: 'yes', canRedo: false })).toBeUndefined()
+    expect(
+      parseUndoMenuState({ canUndo: true, canRedo: false, undoName: 'x'.repeat(101) }),
+    ).toBeUndefined()
+  })
+})
+
+describe('parseBoardOpenAnswer', () => {
+  it('accepts a known choice', () => {
+    expect(parseBoardOpenAnswer({ id: 3, choice: 'play' })).toEqual({ id: 3, choice: 'play' })
+  })
+
+  it('rejects unknown choices and ids', () => {
+    expect(parseBoardOpenAnswer({ id: 3, choice: 'delete' })).toBeUndefined()
+    expect(parseBoardOpenAnswer({ id: -1, choice: 'cancel' })).toBeUndefined()
+    expect(parseBoardOpenAnswer({ id: 1.5, choice: 'cancel' })).toBeUndefined()
   })
 })

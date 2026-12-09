@@ -1,6 +1,6 @@
 // The File ▸ Open Recent list: newest first, no duplicates, capped (Macpardy `RecentBoards`).
 // Kept in a JSON file in `userData`; the Electron adapter also tells the OS (Dock / jump list).
-// The menu that shows it comes with #8.
+// File ▸ Open Recent rebuilds from `onChange`.
 
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -59,6 +59,7 @@ export interface OsRecents {
 
 export class RecentBoards {
   private pathsValue: string[] = []
+  private readonly listeners = new Set<() => void>()
   private saving: Promise<void> = Promise.resolve()
 
   private constructor(
@@ -79,6 +80,12 @@ export class RecentBoards {
   /** Newest first. */
   get paths(): readonly string[] {
     return this.pathsValue
+  }
+
+  /** Calls `listener` after every change to the list. Returns a function that removes it. */
+  onChange(listener: () => void): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
   }
 
   /** Moves `filePath` to the top of the list. */
@@ -110,6 +117,7 @@ export class RecentBoards {
       updated.map((entry) => path.basename(entry)),
     )
     this.pathsValue = updated
+    for (const listener of this.listeners) listener()
     const snapshot = [...updated]
     this.saving = this.saving
       .then(() => this.storage.save(snapshot))

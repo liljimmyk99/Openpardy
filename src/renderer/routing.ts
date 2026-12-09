@@ -1,5 +1,5 @@
 /** The window kinds the renderer bundle can show, one per `index.html#/<route>`. */
-export const windowRoutes = ['control', 'display', 'settings', 'editor'] as const
+export const windowRoutes = ['control', 'display', 'settings', 'editor', 'shortcuts'] as const
 export type WindowRoute = (typeof windowRoutes)[number]
 
 /** Reads the window route from `location.hash` (`#/control` → `control`). */

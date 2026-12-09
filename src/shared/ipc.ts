@@ -63,6 +63,18 @@ export const IpcChannel = {
   csvUpload: 'csv:upload',
   /** Control → main (invoke): save the imported CSV board as JSON and play it. */
   csvSaveAndPlay: 'csv:saveAndPlay',
+  /** main → window: a `WindowMenuCommand` the focused (or Control) window carries out. */
+  menuCommand: 'menu:command',
+  /** editor → main (send): `UndoMenuState` for Edit ▸ Undo / Redo. */
+  editorUndoState: 'editor:undoState',
+  /** window → main (send): open the Keyboard Shortcuts window, or bring it forward. */
+  openShortcuts: 'window:openShortcuts',
+  /** main → Control: a `BoardOpenPrompt` (File ▸ Import Board…, Open Recent, the OS). */
+  boardOpenPrompt: 'boardOpen:prompt',
+  /** Control → main (send): ask for the open board-open question, if any (sent on mount). */
+  boardOpenSubscribe: 'boardOpen:subscribe',
+  /** Control → main (send): a `BoardOpenAnswer`. */
+  boardOpenAnswer: 'boardOpen:answer',
 } as const
 
 /** A summary of the auto-save, for the launch screen's resume banner. */
@@ -268,6 +280,45 @@ export type SettingsIntent =
   /** The token travels only this way, window → main, and is never sent back. */
   | { readonly type: 'setHostToken'; readonly token: string }
   | { readonly type: 'removeHostToken' }
+
+// MARK: - Menus
+
+/**
+ * What a menu item asks a window to do. Undo / Redo go to the focused window, which knows
+ * whether a text field has focus; Buzzers… opens the Control window's popover.
+ */
+export type WindowMenuCommand =
+  { readonly type: 'undo' } | { readonly type: 'redo' } | { readonly type: 'toggleBuzzers' }
+
+/** Edit ▸ Undo / Redo for a window with its own steps (the editor). */
+export interface UndoMenuStateView {
+  readonly canUndo: boolean
+  readonly canRedo: boolean
+  readonly undoName?: string
+  readonly redoName?: string
+}
+
+// MARK: - Opening boards (File ▸ Import Board…, Open Recent, the OS)
+
+/** A question the Control window asks about a board being opened (Macpardy `BoardOpenDialogs`). */
+export type BoardOpenPrompt =
+  /** Play / Edit / Cancel. */
+  | { readonly kind: 'choose'; readonly id: number; readonly fileName: string }
+  /** Play was picked while a game is running: End Game and Open / Cancel. */
+  | { readonly kind: 'confirmReplace'; readonly id: number; readonly fileName: string }
+  /** Edit was picked while the editor has unsaved changes: Replace Changes / Cancel. */
+  | { readonly kind: 'confirmDiscardEdits'; readonly id: number; readonly fileName: string }
+  | {
+      readonly kind: 'loadError'
+      readonly fileName: string
+      readonly problems: readonly LoadProblemItem[]
+    }
+
+export interface BoardOpenAnswer {
+  readonly id: number
+  /** `confirm` answers the two confirmations; `play` / `edit` answer `choose`. */
+  readonly choice: 'play' | 'edit' | 'confirm' | 'cancel'
+}
 
 // MARK: - Board editor
 
