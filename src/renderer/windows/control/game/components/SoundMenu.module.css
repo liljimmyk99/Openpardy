@@ -1,0 +1,34 @@
+.anchor {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--color-separator);
+  border-radius: 10px;
+  background: var(--color-control-background);
+  box-shadow: 0 10px 30px var(--color-scrim);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font: var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.item:hover {
+  background: rgb(255 255 255 / 10%);
+}

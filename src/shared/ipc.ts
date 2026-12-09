@@ -199,7 +199,7 @@ export interface RendererLogEntry {
   readonly remote?: string
 }
 
-/** What the Control window's sound player should do (played from #7 on). */
+/** What the Control window's sound player should do. */
 export type SoundCommand =
   | { readonly kind: 'play'; readonly effect: SoundEffect; readonly fromSeconds: number }
   | { readonly kind: 'stop'; readonly effect: SoundEffect }
@@ -209,11 +209,33 @@ export type SoundCommand =
 /** Where the buzzer server runs. */
 export type BuzzerServerModeView = 'builtIn' | 'external'
 
-/**
- * What the Settings window draws. The host token is never in it: only whether one is saved.
- * (Game and Sound panes join with #7.)
- */
+/** A setting's valid range, for steppers. */
+export interface SettingRange {
+  readonly min: number
+  readonly max: number
+  readonly step: number
+}
+
+/** What the Settings window draws. The host token is never in it: only whether one is saved. */
 export interface SettingsView {
+  readonly sound: {
+    readonly effectsEnabled: boolean
+    readonly musicEnabled: boolean
+  }
+  readonly game: {
+    readonly questionTimerSeconds: number
+    readonly questionTimerRange: SettingRange
+    readonly responseSeconds: number
+    readonly responseRange: SettingRange
+    readonly defaultTeamCount: number
+    readonly teamCountRange: SettingRange
+    /** One per team slot (the max count); '' means the built-in "Team N". */
+    readonly teamNames: readonly string[]
+    readonly teamNameMaxLength: number
+  }
+  readonly display: {
+    readonly animationsEnabled: boolean
+  }
   readonly buzzers: {
     readonly enabled: boolean
     readonly port: number
@@ -231,6 +253,14 @@ export interface SettingsView {
 
 /** A change the Settings window asks for. Main clamps and checks every value. */
 export type SettingsIntent =
+  | { readonly type: 'setSoundEffectsEnabled'; readonly enabled: boolean }
+  | { readonly type: 'setMusicEnabled'; readonly enabled: boolean }
+  | { readonly type: 'setQuestionTimerSeconds'; readonly seconds: number }
+  | { readonly type: 'setResponseSeconds'; readonly seconds: number }
+  | { readonly type: 'setDefaultTeamCount'; readonly count: number }
+  /** `index` is 0-based; an empty name goes back to "Team N". */
+  | { readonly type: 'setTeamName'; readonly index: number; readonly name: string }
+  | { readonly type: 'setAnimationsEnabled'; readonly enabled: boolean }
   | { readonly type: 'setBuzzersEnabled'; readonly enabled: boolean }
   | { readonly type: 'setBuzzerPort'; readonly port: number }
   | { readonly type: 'setBuzzerServerMode'; readonly mode: BuzzerServerModeView }

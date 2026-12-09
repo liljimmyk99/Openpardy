@@ -1,0 +1,22 @@
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.label {
+  font: var(--font-title3);
+  font-variant-numeric: tabular-nums;
+}
+
+.buttons {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.button {
+  min-width: 32px;
+  padding: 2px 8px;
+  font: var(--font-title3);
+}

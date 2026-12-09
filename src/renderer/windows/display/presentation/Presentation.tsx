@@ -1,6 +1,11 @@
 import type { GameStoreState } from '../../../../core/game/gameStore'
 import type { BuzzerView } from '../../../../shared/ipc'
 import { currentBoard } from '../../../../core/model/game'
+import type { GamePhase } from '../../../../core/model/phase'
+import {
+  PhaseTransition,
+  type PhaseMotion,
+} from '../../../components/shared/motion/PhaseTransition'
 import { AnswerView } from './answer/AnswerView'
 import { BoardView } from './board/BoardView'
 import { DailyDoubleView } from './dailyDouble/DailyDoubleView'
@@ -13,8 +18,8 @@ import styles from './Presentation.module.css'
 
 /**
  * What the players see during a game (Macpardy `PresentationView`): the phase on top and the
- * scoreboard below. Static for now; the transitions come with the animations setting (#7). The
- * host can put the join screen over any phase but setup, which already shows it.
+ * scoreboard below. Phases fade, flip, scale or slide in when the Display animates. The host can
+ * put the join screen over any phase but setup, which already shows it.
  */
 export function Presentation({
   state,
@@ -28,7 +33,9 @@ export function Presentation({
   return (
     <main className={styles['root']} data-phase={state.phase}>
       <div className={styles['content']}>
-        <PhaseContent state={state} buzzer={buzzer} />
+        <PhaseTransition phaseKey={phaseKey(state.phase)} motion={phaseMotion(state.phase)}>
+          <PhaseContent state={state} buzzer={buzzer} />
+        </PhaseTransition>
         {showsJoinScreen && <JoinScreen buzzer={buzzer} />}
       </div>
       <Scoreboard state={state} buzzer={buzzer} />
@@ -48,7 +55,13 @@ function PhaseContent({
       return <SetupContent teams={state.game.teams} buzzer={buzzer} />
     case 'board': {
       const board = currentBoard(state.game)
-      return board ? <BoardView board={board} highlightedTile={state.highlightedTile} /> : null
+      return board ? (
+        <BoardView
+          board={board}
+          highlightedTile={state.highlightedTile}
+          introPending={state.boardIntroPending}
+        />
+      ) : null
     }
     case 'question':
       return state.currentQuestion ? (
@@ -68,5 +81,28 @@ function PhaseContent({
     case 'finalOpenpardyQuestion':
     case 'finalOpenpardyAnswer':
       return <FinalView state={state} />
+  }
+}
+
+/** The Final phases share one screen, so moving between them doesn't slide it in again. */
+function phaseKey(phase: GamePhase): string {
+  return phase.startsWith('finalOpenpardy') ? 'final' : phase
+}
+
+/** Setup and board fade, a clue and its answer flip, Daily Double scales, Final slides. */
+function phaseMotion(phase: GamePhase): PhaseMotion {
+  switch (phase) {
+    case 'setup':
+    case 'board':
+      return 'fade'
+    case 'question':
+    case 'answer':
+      return 'flip'
+    case 'dailyDouble':
+      return 'scale'
+    case 'finalOpenpardyCategory':
+    case 'finalOpenpardyQuestion':
+    case 'finalOpenpardyAnswer':
+      return 'slide'
   }
 }

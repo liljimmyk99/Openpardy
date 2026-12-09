@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { LOG_LEVELS, type LogCategory } from '../../core/logging/logEntry'
 import { CATEGORIES_PER_ROUND, CLUES_PER_CATEGORY } from '../../core/board/boardDraft'
 import { MAX_IMAGE_ENTRY_BYTES } from '../boards/BoardPackage'
+import { TEAM_MAX_COUNT } from '../../core/model/team'
 import type {
   AppIntent,
   EditorOpenRequest,
@@ -79,6 +80,24 @@ const intentSchema = z.discriminatedUnion('type', [
 ])
 
 const settingsIntentSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('setSoundEffectsEnabled'), enabled: z.boolean() }),
+  z.object({ type: z.literal('setMusicEnabled'), enabled: z.boolean() }),
+  z.object({
+    type: z.literal('setQuestionTimerSeconds'),
+    seconds: z.number().int().min(0).max(10_000),
+  }),
+  z.object({ type: z.literal('setResponseSeconds'), seconds: z.number().int().min(0).max(10_000) }),
+  z.object({ type: z.literal('setDefaultTeamCount'), count: z.number().int().min(0).max(100) }),
+  z.object({
+    type: z.literal('setTeamName'),
+    index: z
+      .number()
+      .int()
+      .min(0)
+      .max(TEAM_MAX_COUNT - 1),
+    name: z.string().max(4096),
+  }),
+  z.object({ type: z.literal('setAnimationsEnabled'), enabled: z.boolean() }),
   z.object({ type: z.literal('setBuzzersEnabled'), enabled: z.boolean() }),
   z.object({ type: z.literal('setBuzzerPort'), port: z.number().int().min(0).max(1_000_000) }),
   z.object({ type: z.literal('setBuzzerServerMode'), mode: z.enum(['builtIn', 'external']) }),

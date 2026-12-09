@@ -7,11 +7,12 @@ import { t } from '../../../../i18n/t'
 import { navSubtitle, navTitle } from '../controlView.helpers'
 import { BuzzerStatusButton } from './buzzerStatus/BuzzerStatusButton'
 import styles from './ControlToolbar.module.css'
+import { SoundMenu } from './SoundMenu'
 
 /**
  * The Control window's toolbar (Macpardy `ControlToolbar`): Return to Board on a clue, the round
- * title and progress, the Buzzers button, Show Display, and Final / Next Round on the board. The
- * Sound menu (#7) and Shortcuts window (#8) join it later.
+ * title and progress, the Buzzers button, the Sound menu, Show Display, and Final / Next Round
+ * on the board. The Shortcuts window (#8) joins it later.
  */
 export function ControlToolbar({
   view,
@@ -47,6 +48,7 @@ export function ControlToolbar({
         {availability.canOpenBuzzers && (
           <BuzzerStatusButton view={view} isOpen={buzzersOpen} onOpenChange={onBuzzersOpenChange} />
         )}
+        <SoundMenu />
         <LoggedButton
           location="Control › Toolbar › Show display"
           className={buttons['button']}

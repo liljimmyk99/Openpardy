@@ -5,6 +5,7 @@ import { ResponseTimerDots } from '../../../../components/shared/buzzers/Respons
 import { useResponseCountdown } from '../../../../components/shared/buzzers/useResponseCountdown'
 import { t } from '../../../../i18n/t'
 import { teamColor } from '../../../../theme/teamColors'
+import { AnimatedScore } from './AnimatedScore'
 import styles from './Scoreboard.module.css'
 
 /**
@@ -39,7 +40,7 @@ export function Scoreboard({
                 hidden={!answering}
               />
             )}
-            <span className={styles['score']}>{team.score}</span>
+            <AnimatedScore score={team.score} />
             {buzzer?.disconnectedTeamIds.includes(team.id) === true && (
               <span className={styles['disconnected']}>📵 {t('display.team.disconnected')}</span>
             )}

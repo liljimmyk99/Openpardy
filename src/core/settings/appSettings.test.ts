@@ -6,7 +6,10 @@ import {
   clampPort,
   clampQuestionTimerSeconds,
   clampResponseSeconds,
+  displaySettings,
   gameSettings,
+  shouldAnimate,
+  soundSettings,
   parseExternalServerURL,
   SettingsKey,
   TEAM_COUNT_RANGE,
@@ -139,5 +142,44 @@ describe('AppSettingsTests (buzzers)', () => {
       host: 'buzz.example.org',
     })
     expect(buzzersWith({}).externalServerAddress()).toBeUndefined()
+  })
+})
+
+describe('AppSettingsTests (display)', () => {
+  const displayWith = (values: Record<string, unknown>) => {
+    const stored = new Map(Object.entries(values))
+    return displaySettings((key) => stored.get(key))
+  }
+
+  it('animations default on and can be turned off', () => {
+    expect(displayWith({}).animationsEnabled()).toBe(true)
+    expect(displayWith({ [SettingsKey.animationsEnabled]: false }).animationsEnabled()).toBe(false)
+    expect(displayWith({ [SettingsKey.animationsEnabled]: 0 }).animationsEnabled()).toBe(true)
+  })
+
+  it('reduce motion overrides the animations setting', () => {
+    expect(shouldAnimate(true, false)).toBe(true)
+    expect(shouldAnimate(true, true)).toBe(false)
+    expect(shouldAnimate(false, false)).toBe(false)
+  })
+})
+
+// Port of SoundPlayerTests.testSoundsAreOnByDefault / testSwitchesAreRemembered (the switches'
+// storage; the player itself is tested in renderer/sound).
+describe('SoundPlayerTests (switches)', () => {
+  const soundWith = (values: Record<string, unknown>) => {
+    const stored = new Map(Object.entries(values))
+    return soundSettings((key) => stored.get(key))
+  }
+
+  it('sounds are on by default', () => {
+    expect(soundWith({}).effectsEnabled()).toBe(true)
+    expect(soundWith({}).musicEnabled()).toBe(true)
+  })
+
+  it('switches are remembered under the Macpardy keys', () => {
+    const settings = soundWith({ 'sound.effectsEnabled': false, 'sound.musicEnabled': false })
+    expect(settings.effectsEnabled()).toBe(false)
+    expect(settings.musicEnabled()).toBe(false)
   })
 })

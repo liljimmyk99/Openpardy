@@ -1,6 +1,30 @@
+.panel {
+  position: relative;
+  overflow: hidden;
+}
+
 .title {
+  --glow: 0;
+
+  position: relative;
   margin: 0;
   color: var(--color-gold);
   font: var(--font-daily-double);
   text-align: center;
+  text-shadow: 0 0 calc(var(--glow) * 40px) var(--color-gold);
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 1200px;
+  height: 1200px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-gold) 70%, transparent) 0%,
+    transparent 50%
+  );
+  pointer-events: none;
 }
