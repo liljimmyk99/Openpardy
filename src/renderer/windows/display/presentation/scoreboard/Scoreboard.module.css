@@ -33,3 +33,8 @@
   font-size: 40px;
   font-variant-numeric: tabular-nums;
 }
+
+.disconnected {
+  color: var(--color-disconnected);
+  font: var(--font-callout);
+}

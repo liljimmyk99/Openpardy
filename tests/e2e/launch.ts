@@ -1,12 +1,20 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { _electron as electron, type ElectronApplication } from '@playwright/test'
 
-/** A fresh user-data folder, so a test never sees the user's (or another test's) save. */
-export function freshUserData(): string {
-  return mkdtempSync(path.join(tmpdir(), 'openpardy-e2e-'))
+/**
+ * A fresh user-data folder, so a test never sees the user's (or another test's) save. Phone
+ * buzzers are off unless a test asks for them, so specs don't all listen on port 8472.
+ */
+export function freshUserData(settings: Record<string, unknown> = {}): string {
+  const folder = mkdtempSync(path.join(tmpdir(), 'openpardy-e2e-'))
+  writeFileSync(
+    path.join(folder, 'settings.json'),
+    JSON.stringify({ 'settings.buzzers.enabled': false, ...settings }, null, 2),
+  )
+  return folder
 }
 
 /** Launches the built app against `userData`. */

@@ -1,4 +1,5 @@
 import type { Team } from '../../../../../../core/model/team'
+import type { BuzzerView } from '../../../../../../shared/ipc'
 import buttons from '../../../../../components/shared/buttons.module.css'
 import { LoggedButton } from '../../../../../components/shared/logging/LoggedButton'
 import { send } from '../../../../../hooks/useApp'
@@ -10,16 +11,20 @@ import styles from './TeamScoreStrip.module.css'
 
 /**
  * A team's name, score and the buttons for the phase (Macpardy `TeamScoreCard`). Right-click
- * resets the score. Phone status and the buzzed-first highlight join in #5.
+ * resets the score. With phones, the team that buzzed first is tinted, and an icon shows its
+ * phone's status.
  */
 export function TeamScoreCard({
   team,
   mode,
+  buzzer,
 }: {
   readonly team: Team
   readonly mode: TeamStripMode
+  readonly buzzer: BuzzerView
 }) {
   const menu = useContextMenu()
+  const buzzedFirst = buzzer.firstBuzzTeamId === team.id
   const showsClueButtons =
     mode.kind === 'clue' &&
     (mode.dailyDoubleTeamId === undefined || mode.dailyDoubleTeamId === team.id)
@@ -36,10 +41,16 @@ export function TeamScoreCard({
   }
 
   return (
-    <div className={styles['card']} onContextMenu={menu.open}>
+    <div
+      className={`${styles['card']} ${buzzedFirst ? styles['buzzedFirst'] : ''}`}
+      onContextMenu={menu.open}
+    >
       <span className={styles['bar']} style={{ background: teamColor(team.color) }} />
       <div className={styles['info']}>
-        <span className={styles['name']}>{team.name}</span>
+        <span className={styles['name']}>
+          {team.name}
+          <PhoneFlag teamId={team.id} buzzer={buzzer} buzzedFirst={buzzedFirst} />
+        </span>
         <span className={styles['score']}>{t('common.dollars', [team.score])}</span>
       </div>
       {mode.kind === 'manual' && (
@@ -101,4 +112,36 @@ export function TeamScoreCard({
       )}
     </div>
   )
+}
+
+/** "Buzzed first", or the phone's status icon. */
+function PhoneFlag({
+  teamId,
+  buzzer,
+  buzzedFirst,
+}: {
+  readonly teamId: string
+  readonly buzzer: BuzzerView
+  readonly buzzedFirst: boolean
+}) {
+  if (buzzedFirst) {
+    return <span className={styles['buzzedLabel']}>⚡ {t('control.team.buzzed_first')}</span>
+  }
+  if (buzzer.disconnectedTeamIds.includes(teamId)) {
+    const label = t('control.team.disconnected')
+    return (
+      <span className={styles['phoneLost']} title={label} role="img" aria-label={label}>
+        📵
+      </span>
+    )
+  }
+  if (buzzer.claimedTeamIds.includes(teamId)) {
+    const label = t('control.buzzer.team.connected')
+    return (
+      <span className={styles['phoneOn']} title={label} role="img" aria-label={label}>
+        📱
+      </span>
+    )
+  }
+  return null
 }

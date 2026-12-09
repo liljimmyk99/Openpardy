@@ -29,7 +29,8 @@ and match them unless `PORTING.md` says otherwise.
 | `../Macpardy/docs/features.md` | Checking what a feature should do from the host's side |
 | `../Macpardy/docs/architecture.md` | Checking how Macpardy wires state, phases, buzzers, logging |
 | [`docs/board-format.md`](docs/board-format.md), [`docs/csv-import.md`](docs/csv-import.md) | Touching board files, images, the auto-save, recent boards or CSV import |
-| `../Macpardy/docs/buzzer-protocol.md` | Touching the buzzer server, `buzzer.html`, or any WebSocket message |
+| [`docs/buzzer-protocol.md`](docs/buzzer-protocol.md), then `../Macpardy/docs/buzzer-protocol.md` | Touching the buzzer server, `buzzer.html`, or any WebSocket message |
+| [`docs/troubleshooting.md`](docs/troubleshooting.md) | Changing buzzer log lines, the join address rule or anything a host would debug |
 | `../Macpardy/docs/sounds.md` | Touching sound effects or music |
 | `../Macpardy-Buzzer-Server/README.md` | Running the self-hosted server for integration tests |
 

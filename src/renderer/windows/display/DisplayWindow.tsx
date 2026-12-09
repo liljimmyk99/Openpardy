@@ -12,7 +12,10 @@ export function DisplayWindow() {
       {view === undefined || !view.hasSelectedGame ? (
         <WaitingForGame />
       ) : (
-        <Presentation state={view.game} />
+        <Presentation
+          state={view.game}
+          buzzer={view.availability.canOpenBuzzers ? view.buzzer : undefined}
+        />
       )}
     </LogProvider>
   )

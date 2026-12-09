@@ -14,6 +14,8 @@ describe('secureWebPreferences', () => {
       allowRunningInsecureContent: false,
       webviewTag: false,
       navigateOnDragDrop: false,
+      // Keeps the Display and Control running behind other windows.
+      backgroundThrottling: false,
     })
   })
 })

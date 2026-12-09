@@ -19,6 +19,11 @@
   --color-separator: rgb(255 255 255 / 15%);
   --color-scrim: rgb(0 0 0 / 55%);
   --color-shadow: #000000;
+  /* The quiet zone around a QR code: phones need it light to scan. */
+  --color-qr-background: #ffffff;
+  --color-disconnected: var(--color-warning);
+  --color-disconnected-tint: rgb(255 158 10 / 12%);
+  --color-buzzed-tint: rgb(224 191 56 / 22%);
 
   --font-family-base:
     system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, 'Helvetica Neue', Arial, sans-serif;

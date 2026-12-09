@@ -1,4 +1,5 @@
 import type { GameStoreState } from '../../../../../../core/game/gameStore'
+import type { BuzzerView } from '../../../../../../shared/ipc'
 import buttons from '../../../../../components/shared/buttons.module.css'
 import { LoggedButton } from '../../../../../components/shared/logging/LoggedButton'
 import { send } from '../../../../../hooks/useApp'
@@ -9,10 +10,18 @@ import styles from './ScoreControls.module.css'
 
 /**
  * Final Openpardy scoring (Macpardy `ScoreControlsView` in the Final phases): each team's wager
- * with Correct / Wrong for that wager. A team's answer shows when its phone sent one (#5), with
- * Show on Display once the response is revealed.
+ * with Correct / Wrong for that wager. Teams playing with a phone (or that already sent an
+ * answer) get an answer row, with Show on Display once the response is revealed; a game without
+ * buzzers looks as it did before.
  */
-export function ScoreControls({ state }: { readonly state: GameStoreState }) {
+export function ScoreControls({
+  state,
+  buzzer,
+}: {
+  readonly state: GameStoreState
+  /** Undefined when buzzers are off. */
+  readonly buzzer?: BuzzerView | undefined
+}) {
   const isAnswerPhase = state.phase === 'finalOpenpardyAnswer'
   return (
     <section className={game['groupBox']}>
@@ -21,6 +30,10 @@ export function ScoreControls({ state }: { readonly state: GameStoreState }) {
         const wager = state.finalOpenpardyWagers[team.id] ?? 0
         const answer = state.finalOpenpardyAnswers[team.id]
         const isRevealed = state.finalOpenpardyRevealedTeamId === team.id
+        const showsAnswer =
+          answer !== undefined ||
+          buzzer?.claimedTeamIds.includes(team.id) === true ||
+          buzzer?.disconnectedTeamIds.includes(team.id) === true
         return (
           <div key={team.id} className={styles['row']}>
             <div className={styles['header']}>
@@ -57,12 +70,20 @@ export function ScoreControls({ state }: { readonly state: GameStoreState }) {
                 {t('control.score.button.wrong_wager', [wager])}
               </LoggedButton>
             </div>
-            {answer !== undefined && (
+            {showsAnswer && (
               <div className={styles['answer']}>
                 <span aria-hidden="true">💬</span>
-                <span className={styles['answerText']}>
-                  {answer === '' ? t('control.score.fj_answer.none') : answer}
-                </span>
+                {answer !== undefined && answer !== '' ? (
+                  <span className={styles['answerText']}>{answer}</span>
+                ) : (
+                  <span className={game['secondary']}>
+                    {t(
+                      state.finalAnswerWindow === 'open'
+                        ? 'control.score.fj_answer.waiting'
+                        : 'control.score.fj_answer.none',
+                    )}
+                  </span>
+                )}
                 {isAnswerPhase && (
                   <LoggedButton
                     location={`Control › Final scores › ${team.name} › ${isRevealed ? 'Hide' : 'Show'} answer`}

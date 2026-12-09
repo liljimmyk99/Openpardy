@@ -50,6 +50,10 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      # The buzzer e2e drives the phone page in Playwright's Chromium.
+      - name: Install Chromium for the phone pages
+        run: pnpm exec playwright install --with-deps chromium
+
       # Ubuntu 24.04 restricts unprivileged user namespaces, which Chromium's sandbox needs.
       - name: Allow the Electron sandbox (Linux)
         if: runner.os == 'Linux'

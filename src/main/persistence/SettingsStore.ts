@@ -7,7 +7,9 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import {
+  buzzerSettings,
   gameSettings,
+  type BuzzerSettings,
   type GameSettings,
   type SettingsReader,
 } from '../../core/settings/appSettings'
@@ -23,6 +25,7 @@ const isSettingValue = (value: unknown): value is SettingValue =>
 
 export class SettingsStore {
   private readonly queue = new SerialQueue()
+  private readonly listeners = new Set<(key: string) => void>()
 
   private constructor(
     private readonly directory: string,
@@ -62,12 +65,26 @@ export class SettingsStore {
     return gameSettings(this.read)
   }
 
+  /** The buzzer settings, read on every use. */
+  buzzerSettings(): BuzzerSettings {
+    return buzzerSettings(this.read)
+  }
+
+  /** Calls `listener` with the key of every value that changes. Returns an unsubscribe. */
+  onChange(listener: (key: string) => void): () => void {
+    this.listeners.add(listener)
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
   /** Stores a value and writes the file; resolves once written. */
   set(key: string, value: SettingValue): Promise<void> {
     if (this.values.get(key) === value) return Promise.resolve()
     this.values.set(key, value)
     // Setting changes are logged by key; values are numbers, flags or team names.
     AppLogger.database.debug(`state: Setting ${key} changed`)
+    for (const listener of this.listeners) listener(key)
     const text = `${JSON.stringify(Object.fromEntries(this.values), null, 2)}\n`
     return this.queue.run(async () => {
       await mkdir(this.directory, { recursive: true })

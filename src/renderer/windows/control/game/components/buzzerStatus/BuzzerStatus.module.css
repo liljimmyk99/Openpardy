@@ -1,0 +1,170 @@
+.anchor {
+  position: relative;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-muted-text);
+}
+
+.tone-error {
+  background: var(--color-wrong);
+}
+
+.tone-warning {
+  background: var(--color-warning);
+}
+
+.tone-connected {
+  background: var(--color-connected);
+}
+
+.tv {
+  color: var(--color-gold);
+}
+
+.popover {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 380px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  border: 1px solid var(--color-separator);
+  border-radius: 10px;
+  background: var(--color-control-background);
+  box-shadow: 0 10px 30px var(--color-scrim);
+  text-align: left;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.divider {
+  height: 1px;
+  background: var(--color-separator);
+}
+
+.joinHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.joinDetails {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.caption {
+  color: var(--color-muted-text);
+  font: var(--font-caption);
+}
+
+.code {
+  color: var(--color-gold);
+  font: 800 28px var(--font-family-mono);
+  letter-spacing: 5px;
+}
+
+.link {
+  overflow: hidden;
+  font: var(--font-callout);
+  font-family: var(--font-family-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error {
+  color: var(--color-wrong);
+  font: var(--font-callout);
+}
+
+.starting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-muted-text);
+  font: var(--font-callout);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.rowDisconnected {
+  background: var(--color-disconnected-tint);
+}
+
+.rowBar {
+  width: 4px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 2px;
+}
+
+.rowText {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rowName {
+  overflow: hidden;
+  font: var(--font-body);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-connected {
+  color: var(--color-connected);
+  font: var(--font-caption);
+}
+
+.status-disconnected {
+  color: var(--color-disconnected);
+  font: var(--font-caption);
+}
+
+.status-waiting {
+  color: var(--color-muted-text);
+  font: var(--font-caption);
+}
+
+.note {
+  padding: 0 16px;
+  color: var(--color-muted-text);
+  font: var(--font-caption);
+}
+
+.footer {
+  padding: 8px 16px 16px;
+}
+
+.fullWidth {
+  width: 100%;
+}

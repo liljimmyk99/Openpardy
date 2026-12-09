@@ -4,8 +4,10 @@ import { makeTestDeps } from '../../core/game/testing'
 import type { GameSnapshot } from '../../core/model/snapshot'
 import type { AppView, SoundCommand } from '../../shared/ipc'
 import { makeTestBoards } from '../testing/boards'
+import { BuzzerState } from '../buzzer/BuzzerState'
+import { FakeBuzzerBackend, type FakeBackendCall } from '../buzzer/testing/FakeBuzzerBackend'
 import { AUTO_SAVE_DEBOUNCE_MS } from './AutoSaver'
-import { GameHost, savedGameSummary } from './GameHost'
+import { buzzerModeFor, GameHost, savedGameSummary } from './GameHost'
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47])
 
@@ -208,6 +210,235 @@ describe('GameHost', () => {
     const text = messages.join('\n')
     expect(text).not.toContain(question.clue)
     expect(text).not.toContain(question.response)
+  })
+})
+
+/** Lets queued buzzer starts and stops finish (the fake backend resolves at once). */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve))
+}
+
+/** A host with phone buzzers on a fake backend. */
+function setupWithBuzzers(options: { enabled?: boolean } = {}) {
+  const backend = new FakeBuzzerBackend()
+  let enabled = options.enabled ?? true
+  const copied: string[] = []
+  const buzzer = new BuzzerState({ createBackend: () => backend, enabled: () => enabled })
+  const deps = makeTestDeps()
+  const host = new GameHost({
+    ...deps,
+    saveStore: {
+      save: () => Promise.resolve(),
+      load: () => Promise.resolve(undefined),
+      clear: () => Promise.resolve(),
+    },
+    sound: () => undefined,
+    loadBuiltIn: () => Promise.resolve(makeTestBoards()),
+    showDisplay: () => undefined,
+    walkthroughSeen: { seen: () => true, markSeen: () => undefined },
+    buzzer,
+    buzzersEnabled: () => enabled,
+    setBuzzersEnabled: (value) => {
+      enabled = value
+      return Promise.resolve()
+    },
+    copyText: (text) => copied.push(text),
+  })
+  const calls = (kind: FakeBackendCall['call']) =>
+    backend.calls.filter((entry) => entry.call === kind)
+  return { host, backend, buzzer, calls, copied, teams: () => host.store.game.teams }
+}
+
+async function playingWithBuzzers(options: { enabled?: boolean } = {}) {
+  const context = setupWithBuzzers(options)
+  await context.host.dispatch({ type: 'playBuiltIn', gameId: 'classic.json' })
+  await context.host.dispatch({ type: 'startGame' })
+  await settle()
+  return context
+}
+
+describe('GameHost buzzers', () => {
+  it('arms on a normal question, is unavailable on a Daily Double, disabled elsewhere', () => {
+    expect(buzzerModeFor('question', undefined)).toBe('armed')
+    expect(buzzerModeFor('question', 'T')).toBe('unavailable')
+    expect(buzzerModeFor('dailyDouble', 'T')).toBe('unavailable')
+    expect(buzzerModeFor('board', undefined)).toBe('disabled')
+    expect(buzzerModeFor('setup', undefined)).toBe('disabled')
+  })
+
+  it('syncs the game, then starts the server when a game is selected', async () => {
+    const { host, backend, teams } = setupWithBuzzers()
+    await host.dispatch({ type: 'playBuiltIn', gameId: 'classic.json' })
+    await settle()
+    expect(host.view().buzzer.isRunning).toBe(true)
+    expect(host.view().buzzer.joinCode).toBe('AAAAAA')
+    expect(host.view().availability.canOpenBuzzers).toBe(true)
+    expect(backend.callsSinceStart.slice(0, 3)).toEqual([
+      {
+        call: 'teams',
+        teams: teams().map((team) => ({
+          id: team.id,
+          name: team.name,
+          color: team.color,
+          claimed: false,
+        })),
+      },
+      { call: 'scores', scores: Object.fromEntries(teams().map((team) => [team.id, 0])) },
+      { call: 'mode', mode: 'disabled' },
+    ])
+  })
+
+  it('stops the server when the game is completed', async () => {
+    const { host, calls } = await playingWithBuzzers()
+    await host.dispatch({ type: 'completeGame' })
+    await settle()
+    expect(host.view().buzzer.isRunning).toBe(false)
+    expect(calls('stop').length).toBeGreaterThan(0)
+  })
+
+  it('gets a new PIN when another game replaces this one', async () => {
+    const { host } = await playingWithBuzzers()
+    host.startGame(makeTestBoards())
+    await settle()
+    expect(host.view().buzzer.joinCode).toBe('BBBBBB')
+  })
+
+  it('forwards team renames but not score changes as team syncs', async () => {
+    const { host, backend, teams } = await playingWithBuzzers()
+    const teamId = teams()[0]?.id ?? ''
+    backend.clearCalls()
+    await host.dispatch({ type: 'adjustScore', teamId, amount: 200, reason: 'hostEdit' })
+    expect(backend.calls.filter((entry) => entry.call === 'teams')).toEqual([])
+    expect(backend.calls).toContainEqual({
+      call: 'scores',
+      scores: Object.fromEntries(teams().map((team) => [team.id, team.score])),
+    })
+    await host.dispatch({ type: 'renameTeam', teamId, name: 'Owls' })
+    expect(backend.calls.filter((entry) => entry.call === 'teams')).toHaveLength(1)
+  })
+
+  it('arms on a clue, starts the response timer on a buzz and judges through the buzzers', async () => {
+    const { host, backend, teams } = await playingWithBuzzers()
+    const question = firstQuestion(host.view())
+    const teamId = teams()[0]?.id ?? ''
+    backend.clearCalls()
+    await host.dispatch({ type: 'selectQuestion', questionId: question.id, categoryTitle: 'C' })
+    expect(backend.calls).toContainEqual({ call: 'mode', mode: 'armed' })
+
+    backend.emit({ kind: 'firstBuzz', teamId })
+    expect(host.store.answeringTeamId).toBe(teamId)
+    expect(backend.calls).toContainEqual({
+      call: 'responseTimer',
+      teamId,
+      seconds: host.store.responseSeconds,
+    })
+    expect(host.view().buzzer.firstBuzzTeamId).toBe(teamId)
+
+    await host.dispatch({ type: 'judgeResponse', teamId, isCorrect: false })
+    expect(backend.calls).toContainEqual({ call: 'wrong', teamId })
+    expect(backend.calls).toContainEqual({ call: 'responseTimer', teamId: undefined, seconds: 5 })
+    await host.dispatch({ type: 'judgeResponse', teamId, isCorrect: true })
+    expect(backend.calls).toContainEqual({ call: 'correct' })
+
+    await host.dispatch({ type: 'showBoard' })
+    expect(backend.calls).toContainEqual({ call: 'mode', mode: 'disabled' })
+  })
+
+  it('does not touch the buzzers when judging a Daily Double', async () => {
+    const { host, backend, teams } = await playingWithBuzzers()
+    const dailyDouble = host.view().game.game.rounds[0]?.categories[0]?.questions[2]
+    if (!dailyDouble?.isDailyDouble) throw new Error('fixture has a Daily Double')
+    const teamId = teams()[0]?.id ?? ''
+    await host.dispatch({ type: 'selectQuestion', questionId: dailyDouble.id, categoryTitle: 'C' })
+    expect(backend.calls).toContainEqual({ call: 'mode', mode: 'unavailable' })
+    backend.clearCalls()
+    await host.dispatch({ type: 'judgeResponse', teamId, isCorrect: true })
+    expect(backend.calls.filter((entry) => entry.call === 'correct')).toEqual([])
+  })
+
+  it('opens wagering on phones in the Final category and takes phone wagers', async () => {
+    const { host, backend, teams } = await playingWithBuzzers()
+    const [first, second] = teams()
+    if (!first || !second) throw new Error('fixture has teams')
+    await host.dispatch({ type: 'adjustScore', teamId: first.id, amount: 1000, reason: 'hostEdit' })
+    await host.dispatch({ type: 'showFinalOpenpardy' })
+    expect(host.store.phase).toBe('finalOpenpardyCategory')
+    expect(backend.calls).toContainEqual({
+      call: 'openWagering',
+      limits: host.store.finalWagerLimits,
+      wagers: {},
+    })
+
+    backend.emit({ kind: 'wager', submission: { teamId: first.id, amount: 600 } })
+    expect(host.store.finalOpenpardyWagers[first.id]).toBe(600)
+
+    // A host edit reaches the phone, clamped by the game.
+    await host.dispatch({ type: 'setFinalWager', teamId: first.id, amount: 5000 })
+    expect(backend.calls.at(-1)).toEqual({ call: 'setWager', teamId: first.id, amount: 1000 })
+
+    // Answering opens with the clue, and phone answers are stored.
+    await host.dispatch({ type: 'revealFinalOpenpardyQuestion' })
+    expect(backend.calls).toContainEqual({ call: 'closeWagering' })
+    expect(backend.calls).toContainEqual({ call: 'answering', window: 'open', answers: {} })
+    backend.emit({ kind: 'answer', submission: { teamId: first.id, answer: 'What is Ohio?' } })
+    expect(host.store.finalOpenpardyAnswers[first.id]).toBe('What is Ohio?')
+  })
+
+  it('hides the join screen when the phase changes and only allows it past setup', async () => {
+    const { host } = setupWithBuzzers()
+    await host.dispatch({ type: 'playBuiltIn', gameId: 'classic.json' })
+    await settle()
+    await host.dispatch({ type: 'buzzerSetJoinScreen', visible: true })
+    expect(host.view().buzzer.isJoinScreenOnDisplay).toBe(false)
+    await host.dispatch({ type: 'startGame' })
+    await host.dispatch({ type: 'buzzerSetJoinScreen', visible: true })
+    expect(host.view().buzzer.isJoinScreenOnDisplay).toBe(true)
+    const question = firstQuestion(host.view())
+    await host.dispatch({ type: 'selectQuestion', questionId: question.id, categoryTitle: 'C' })
+    expect(host.view().buzzer.isJoinScreenOnDisplay).toBe(false)
+  })
+
+  it('stops and restarts the server when buzzers are turned off and on mid-game', async () => {
+    const { host } = await playingWithBuzzers()
+    await host.dispatch({ type: 'setBuzzersEnabled', enabled: false })
+    expect(host.view().buzzer.isRunning).toBe(false)
+    expect(host.view().availability.canOpenBuzzers).toBe(false)
+    await host.dispatch({ type: 'setBuzzersEnabled', enabled: true })
+    expect(host.view().buzzer.isRunning).toBe(true)
+    expect(host.view().buzzer.joinCode).toBe('BBBBBB')
+  })
+
+  it('does not start the server when buzzers are off', async () => {
+    const { host, calls } = await playingWithBuzzers({ enabled: false })
+    expect(calls('start')).toEqual([])
+    expect(host.view().availability.canOpenBuzzers).toBe(false)
+  })
+
+  it('removes a phone, copies the join link and restarts on request', async () => {
+    const { host, backend, copied, teams } = await playingWithBuzzers()
+    const teamId = teams()[0]?.id ?? ''
+    await host.dispatch({ type: 'buzzerRemovePhone', teamId })
+    expect(backend.calls.at(-1)).toEqual({ call: 'removePhone', teamId })
+    await host.dispatch({ type: 'buzzerCopyJoinLink' })
+    expect(copied).toEqual(['http://192.168.1.20:8472?code=AAAAAA'])
+    await host.dispatch({ type: 'buzzerRestart' })
+    expect(host.view().buzzer.joinCode).toBe('BBBBBB')
+  })
+
+  it('never logs the Game PIN or a Final answer', async () => {
+    const { host, backend, teams } = await playingWithBuzzers()
+    const teamId = teams()[0]?.id ?? ''
+    await host.dispatch({ type: 'adjustScore', teamId, amount: 1000, reason: 'hostEdit' })
+    await host.dispatch({ type: 'showFinalOpenpardy' })
+    const { messages } = captureLogs(() => {
+      void host.dispatch({ type: 'revealFinalOpenpardyQuestion' })
+      backend.emit({ kind: 'answer', submission: { teamId, answer: 'What is Ohio?' } })
+      void host.dispatch({ type: 'buzzerCopyJoinLink' })
+    })
+    expect(messages.length).toBeGreaterThan(0)
+    const text = messages.join('\n')
+    expect(text).not.toContain('Ohio')
+    expect(text).not.toContain('AAAAAA')
   })
 })
 

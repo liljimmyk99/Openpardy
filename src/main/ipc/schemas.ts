@@ -63,6 +63,11 @@ const intentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('clearFinalWager'), teamId: id }),
   z.object({ type: z.literal('revealFinalOpenpardyQuestion') }),
   z.object({ type: z.literal('revealFinalAnswer'), teamId: id.nullable() }),
+  z.object({ type: z.literal('buzzerRemovePhone'), teamId: id }),
+  z.object({ type: z.literal('buzzerSetJoinScreen'), visible: z.boolean() }),
+  z.object({ type: z.literal('buzzerCopyJoinLink') }),
+  z.object({ type: z.literal('buzzerRestart') }),
+  z.object({ type: z.literal('setBuzzersEnabled'), enabled: z.boolean() }),
 ])
 
 /** The intent, or undefined when the payload isn't one. */
