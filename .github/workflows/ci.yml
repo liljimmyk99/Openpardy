@@ -137,7 +137,7 @@ jobs:
       - name: Install Chromium and a keyring
         run: |
           pnpm exec playwright install --with-deps chromium
-          sudo apt-get install -y gnome-keyring dbus-x11
+          sudo apt-get install -y gnome-keyring libsecret-tools dbus-x11
 
       - name: Allow the Electron sandbox
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
@@ -147,9 +147,15 @@ jobs:
 
       - name: Play through the server
         run: |
-          dbus-run-session -- bash -c '
-            eval "$(printf ci | gnome-keyring-daemon --unlock --components=secrets)"
-            export GNOME_KEYRING_CONTROL SSH_AUTH_SOCK
+          dbus-run-session -- bash -euo pipefail -c '
+            # Create and unlock the login keyring, then serve the Secret Service on this bus.
+            printf ci | gnome-keyring-daemon --unlock
+            eval "$(gnome-keyring-daemon --start --components=secrets)"
+            export GNOME_KEYRING_CONTROL
+            # Fail here, not in the test, if the keyring cannot store a secret.
+            printf probe | secret-tool store --label=ci-probe openpardy ci-probe
+            secret-tool lookup openpardy ci-probe >/dev/null
+            secret-tool clear openpardy ci-probe
             xvfb-run -a pnpm exec playwright test tests/e2e/externalServer.spec.ts
           '
 

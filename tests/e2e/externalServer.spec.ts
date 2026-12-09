@@ -32,6 +32,12 @@ test('hosts a game through a self-hosted buzzer server', async () => {
     const settingsPromise = app.waitForEvent('window')
     await control.keyboard.press(process.platform === 'darwin' ? 'Meta+Comma' : 'Control+Comma')
     const settings = await settingsPromise
+    // What the keystore looks like to the app, for when the token field stays disabled.
+    const keystore = await app.evaluate(async ({ safeStorage }) => ({
+      async: await safeStorage.isAsyncEncryptionAvailable(),
+      backend: process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : 'n/a',
+    }))
+    console.log(`Keystore: async=${String(keystore.async)} backend=${keystore.backend}`)
     await settings.getByLabel('External server (phones anywhere)').check()
     const address = settings.getByLabel('Server address')
     await address.fill(serverUrl)
