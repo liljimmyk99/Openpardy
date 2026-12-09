@@ -4,6 +4,16 @@
  */
 import type {
   AppIntent,
+  CsvSaveAndPlayResult,
+  CsvTemplateResult,
+  CsvUploadResult,
+  EditorCloseReason,
+  EditorImageResult,
+  EditorLoad,
+  EditorOpenRequest,
+  EditorOpenResult,
+  EditorSaveRequest,
+  EditorSaveResult,
   AppView,
   BuiltInGameItem,
   PlayFileResult,
@@ -29,6 +39,30 @@ export interface OpenpardyApi {
     builtInGames(): Promise<readonly BuiltInGameItem[]>
     /** Shows the open panel and starts the chosen board. */
     playFile(): Promise<PlayFileResult>
+  }
+  readonly editor: {
+    /** Control: opens a new board, a built-in copy or a file in the editor. */
+    open(request: EditorOpenRequest): Promise<EditorOpenResult>
+    /** Editor: the queued board, once. */
+    takePending(): Promise<EditorLoad | undefined>
+    /** Editor: calls `listener` when a board is queued while the editor is open. */
+    onLoadQueued(listener: () => void): () => void
+    setDirty(dirty: boolean): void
+    pickImage(): Promise<EditorImageResult>
+    save(request: EditorSaveRequest): Promise<EditorSaveResult>
+    /** Starts the game just saved and closes the editor. */
+    playNow(): void
+    /** Closes the editor window without asking. */
+    close(): void
+    /** Calls `listener` when the user closes the window or quits with unsaved edits. */
+    onCloseRequest(listener: (reason: EditorCloseReason) => void): () => void
+    /** Answers a close request: whether the close or quit goes ahead. */
+    resolveClose(proceed: boolean): void
+  }
+  readonly csv: {
+    saveTemplate(): Promise<CsvTemplateResult>
+    upload(): Promise<CsvUploadResult>
+    saveAndPlay(): Promise<CsvSaveAndPlayResult>
   }
   readonly sound: {
     onCommand(listener: (command: SoundCommand) => void): () => void

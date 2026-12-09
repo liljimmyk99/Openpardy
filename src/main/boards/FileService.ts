@@ -1,9 +1,17 @@
 // Board file names and bytes for saving and opening (Macpardy `FileManagerService` and the
-// `FileDocument` types). The save and open dialogs that use these come with the menus (#8).
+// `FileDocument` types). The editor's save dialogs use them (registerEditorIpc).
 
 import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import type { OpenpardyBoard } from '../../core/model/board'
-import { readGame, PACKAGE_EXTENSION, writeJsonBoard, writePackage } from './BoardPackage'
+import type { EditorSaveFormat } from '../../shared/ipc'
+import {
+  readGame,
+  PACKAGE_EXTENSION,
+  PACKAGE_EXTENSIONS,
+  writeJsonBoard,
+  writePackage,
+} from './BoardPackage'
 
 export const DEFAULT_GAME_FILE_BASE = 'openpardy-game'
 
@@ -41,4 +49,33 @@ export function encodeBoardsForPath(
 /** Reads a package or plain JSON board from disk. */
 export async function readBoardsFile(filePath: string): Promise<readonly OpenpardyBoard[]> {
   return readGame(await readFile(filePath)).boards
+}
+
+/**
+ * The chosen save path with the extension its format needs, so a package is never written under
+ * a `.json` name (save panels don't always add the extension).
+ */
+export function pathForFormat(filePath: string, format: EditorSaveFormat): string {
+  const extension = path.extname(filePath).slice(1).toLowerCase()
+  if (format === 'json') return extension === 'json' ? filePath : `${filePath}.json`
+  return PACKAGE_EXTENSIONS.includes(extension) ? filePath : `${filePath}.${PACKAGE_EXTENSION}`
+}
+
+/**
+ * The name the save panel suggests. A built-in copy suggests `<Title> copy.json`; when it has
+ * pictures and is saved as a package, the name keeps its base and takes the package extension.
+ */
+export function suggestedSaveName(
+  title: string,
+  format: EditorSaveFormat,
+  suggested: string | undefined,
+): string {
+  if (suggested === undefined) {
+    return format === 'json' ? defaultJsonFilename(title) : defaultFilename(title)
+  }
+  if (format === 'json') return suggested
+  const extension = path.extname(suggested)
+  return PACKAGE_EXTENSIONS.includes(extension.slice(1).toLowerCase())
+    ? suggested
+    : `${path.basename(suggested, extension)}.${PACKAGE_EXTENSION}`
 }

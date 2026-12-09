@@ -4,8 +4,6 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { dialog, ipcMain, type WebContents } from 'electron'
-import { BoardLoadError } from '../../core/board/boardLoadErrors'
-import { makeBoardLoadReport } from '../../core/board/boardLoadReport'
 import { describe as describeIntent } from '../../core/logging/verbose'
 import { IpcChannel, type PlayFileResult, type BuiltInGameItem } from '../../shared/ipc'
 import type { GameHost } from '../game/GameHost'
@@ -15,6 +13,7 @@ import { AppLogger } from '../logging/AppLogger'
 import { fileKind, loadGame, splitFileName, type LoadDeps } from '../boards/BoardLoader'
 import type { RecentBoards } from '../boards/RecentBoards'
 import type { WindowManager } from '../windows/WindowManager'
+import { errorText, loadProblemItems } from './loadProblems'
 import { parseIntent, parseLogEntry, parseQuestionId, parseSettingsIntent } from './schemas'
 
 export interface IpcDeps {
@@ -28,9 +27,6 @@ export interface IpcDeps {
 
 /** Board files the launch screen's Play picker opens (Macpardy: `.macpardy` and `.json`). */
 const PLAY_EXTENSIONS = ['openpardy', 'macpardy', 'json']
-
-const errorText = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error)
 
 export function registerIpc({
   host,
@@ -149,23 +145,7 @@ export function registerIpc({
       return { kind: 'started' }
     } catch (error) {
       AppLogger.database.error(`Board file failed to open: ${fileName}: ${errorText(error)}`)
-      if (error instanceof BoardLoadError) {
-        const report = makeBoardLoadReport(fileName, error.error, t)
-        return {
-          kind: 'failed',
-          fileName,
-          problems: report.problems.map((problem) =>
-            problem.location === undefined
-              ? { message: problem.message }
-              : { location: problem.location, message: problem.message },
-          ),
-        }
-      }
-      return {
-        kind: 'failed',
-        fileName,
-        problems: [{ message: t('board_load.error.unreadable', [errorText(error)]) }],
-      }
+      return { kind: 'failed', fileName, problems: loadProblemItems(fileName, error) }
     }
   })
 }

@@ -1,6 +1,17 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { OpenpardyApi } from '../shared/api'
-import { IpcChannel, type BuiltInGameItem, type PlayFileResult } from '../shared/ipc'
+import {
+  IpcChannel,
+  type BuiltInGameItem,
+  type CsvSaveAndPlayResult,
+  type CsvTemplateResult,
+  type CsvUploadResult,
+  type EditorImageResult,
+  type EditorLoad,
+  type EditorOpenResult,
+  type EditorSaveResult,
+  type PlayFileResult,
+} from '../shared/ipc'
 
 /** Adds a listener for a main → window channel; returns a function that removes it. */
 function listen(channel: string, listener: (payload: never) => void): () => void {
@@ -34,6 +45,36 @@ const api: OpenpardyApi = {
     builtInGames: () =>
       ipcRenderer.invoke(IpcChannel.builtInGames) as Promise<readonly BuiltInGameItem[]>,
     playFile: () => ipcRenderer.invoke(IpcChannel.playFile) as Promise<PlayFileResult>,
+  },
+  editor: {
+    open: (request) =>
+      ipcRenderer.invoke(IpcChannel.editorOpen, request) as Promise<EditorOpenResult>,
+    takePending: () =>
+      ipcRenderer.invoke(IpcChannel.editorTakePending) as Promise<EditorLoad | undefined>,
+    onLoadQueued: (listener) => listen(IpcChannel.editorLoadQueued, listener),
+    setDirty(dirty) {
+      ipcRenderer.send(IpcChannel.editorSetDirty, dirty)
+    },
+    pickImage: () => ipcRenderer.invoke(IpcChannel.editorPickImage) as Promise<EditorImageResult>,
+    save: (request) =>
+      ipcRenderer.invoke(IpcChannel.editorSave, request) as Promise<EditorSaveResult>,
+    playNow() {
+      ipcRenderer.send(IpcChannel.editorPlayNow)
+    },
+    close() {
+      ipcRenderer.send(IpcChannel.editorClose)
+    },
+    onCloseRequest: (listener) => listen(IpcChannel.editorCloseRequest, listener),
+    resolveClose(proceed) {
+      ipcRenderer.send(IpcChannel.editorCloseResolved, { proceed })
+    },
+  },
+  csv: {
+    saveTemplate: () =>
+      ipcRenderer.invoke(IpcChannel.csvSaveTemplate) as Promise<CsvTemplateResult>,
+    upload: () => ipcRenderer.invoke(IpcChannel.csvUpload) as Promise<CsvUploadResult>,
+    saveAndPlay: () =>
+      ipcRenderer.invoke(IpcChannel.csvSaveAndPlay) as Promise<CsvSaveAndPlayResult>,
   },
   sound: {
     onCommand: (listener) => listen(IpcChannel.sound, listener),

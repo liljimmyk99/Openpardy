@@ -477,7 +477,8 @@ below are under `renderer/windows/` unless they start with `components/`.
 | `Models/CreateMacpardyGameModels` (`DraftCategory`, `DraftQuestion`, `EditingQuestion`, `DraftFinalMacpardy`) | `core/board/draftModels.ts` (`DraftFinalOpenpardy`) |
 | `Models/UnfilledField` (+ `Kind`) | `core/board/unfilledField.ts` |
 | `Models/EditorUndoHistory` (`EditorChange`, `Decision`) | `core/board/editorUndoHistory.ts` |
-| `Models/EditorUndoController` | `editor/useEditorUndo.ts` |
+| `Models/EditorUndoController` | `core/board/editorUndoController.ts` (the stacks) + `editor/useEditorUndo.ts` |
+| `BoardDraft` `Equatable` | `core/board/draftEquality.ts` (`draftsEqual`) |
 | `Components/DraftBoard`, `BoardRow`, `CategoryRow`, `QuestionTileButtonView` | `editor/components/draftBoard/` |
 | `Components/DraftBoardControls` (+ `UnfilledSummary`), `RoundIndictator` | `editor/components/DraftBoardControls.tsx`, `RoundIndicator.tsx` |
 | `Components/EditableCategoryHeaderView`, `GameTitleEditor`, `RoundTitleEditor` | `editor/components/titles/` |
@@ -503,7 +504,7 @@ below are under `renderer/windows/` unless they start with `components/`.
 | `MacpardyTheme` (+ `Assets.xcassets` Theme/Team color sets) | `renderer/theme/tokens.css` (generated) + `renderer/theme/theme.ts` (sizes, weights) |
 | `MacpardyMotion`, `BoardReveal`, `FlipEffect` | `components/shared/motion/` (CSS + `useShouldAnimate()`) |
 | `LargeButton`, `GameTitleView`, `CategoryHeaderView`, `QuestionValueView`, `QuestionImagePlaceholder`, `ResponseTimerDots`, `UnfilledIndicator`/`UnfilledIcon`, `BuzzerReconnectingBanner` | `components/shared/<Name>.tsx` (one each) |
-| `WindowCloseGuard` (+ `Coordinator`, `WindowReportingView`) | main-side `close` handling + `renderer/hooks/useCloseRequest.ts` |
+| `WindowCloseGuard` (+ `Coordinator`, `WindowReportingView`) | `WindowManager.setCloseGuard` + `main/ipc/registerEditorIpc.ts` (close / quit handshake with the editor) |
 | `Logging/LoggedButton` | `components/shared/logging/LoggedButton.tsx` |
 | `Logging/UIActionLog` (`UIActionSource`) | `renderer/logging/uiActionLog.ts` |
 | `Logging/View+Logging` (`.logPresentation`, `.logCommit`, `.onLoggedTapGesture`, `.logWindowLifecycle`) | `renderer/logging/hooks.ts` (`useLogPresentation`, `useLogCommit`, `LoggedPressable`, window lifecycle logged in main) |
@@ -681,33 +682,33 @@ Tick a row only when it works on macOS, Windows and Linux and has a test (unit o
 one is possible.
 
 ### Getting a game
-- [ ] Launch screen tiles: Play, New Board, Edit Board; "Take the tour" link
+- [x] Launch screen tiles: Play, New Board, Edit Board; "Take the tour" link
 - [ ] Resume banner (round, team count) with Resume / Discard (Discard confirms)
 - [ ] Play: built-in game picker + "Load my own file…"; resume-or-new prompt when a save exists
 - [ ] File ▸ New Board (⌘N), Import Board… (⌘O) for `.openpardy`/`.macpardy`/`.json`/`.zip`/`.csv`
 - [ ] File ▸ Open Recent: last 10, newest first, Clear Menu, "No Recent Boards", missing file → error + removed
 - [ ] Play / Edit / Cancel after picking a file; "End the current game and open this board?" mid-game
 - [ ] Opening a board from the OS (double-click, drag to dock/taskbar, argv on Win/Linux)
-- [ ] Edit Board: built-in opens as a copy (`<Title> copy.json`), originals never written
+- [x] Edit Board: built-in opens as a copy (`<Title> copy.json`), originals never written
 - [ ] Load error sheet listing every problem with JSON field path or CSV row/column; nothing partly loaded
 
 ### Board editor
-- [ ] New board fully filled with default text, standard values, Daily Doubles pre-placed (1 + 2)
-- [ ] Unfilled/default fields outlined live, running count, warn-on-save with Keep Editing / Save Anyway
-- [ ] Game title and per-round titles (blank = round name)
-- [ ] 6 × 5 per round with editable values; Final category + clue
-- [ ] Per clue: clue, response, Daily Double toggle, picture (PNG, JPEG, HEIC/HEIF, GIF, TIFF, BMP, WebP; ≤ 25 MB; 1920 px; PNG if alpha else JPEG 85%)
-- [ ] Tile states: complete, incomplete, has image
-- [ ] Save: new → package; edited → `.json`, or package if any picture; Play Now after save
-- [ ] Close window / quit with unsaved edits to a loaded board → Save… / Don't Save / Cancel
-- [ ] Tab / Shift-Tab between clue and response (and Final category); ⌘S
-- [ ] Undo/redo steps named (Edit Title, Rename Round, Edit Category, Edit Clue, Edit Answer, Change Value, Toggle Daily Double, Add Image, Remove Image), 1 s typing coalescing, undo to saved clears dirty state, history cleared on close/load
+- [x] New board fully filled with default text, standard values, Daily Doubles pre-placed (1 + 2)
+- [x] Unfilled/default fields outlined live, running count, warn-on-save with Keep Editing / Save Anyway
+- [x] Game title and per-round titles (blank = round name)
+- [ ] 6 × 5 per round with editable values; Final category + clue (Macpardy's editor has no value editing either: values are kept as loaded)
+- [x] Per clue: clue, response, Daily Double toggle, picture (PNG, JPEG, HEIC/HEIF, GIF, TIFF, BMP, WebP; ≤ 25 MB; 1920 px; PNG if alpha else JPEG 85%)
+- [x] Tile states: complete, incomplete, has image
+- [x] Save: new → package; edited → `.json`, or package if any picture; Play Now after save
+- [x] Close window / quit with unsaved edits to a loaded board → Save… / Don't Save / Cancel
+- [x] Tab / Shift-Tab between clue and response (and Final category); ⌘S
+- [x] Undo/redo steps named (Edit Title, Rename Round, Edit Category, Edit Clue, Edit Answer, Change Value, Toggle Daily Double, Add Image, Remove Image), 1 s typing coalescing, undo to saved clears dirty state, history cleared on close/load
 
 ### New Game / CSV
-- [ ] New Board dialog: Build in the editor / Import from CSV; Esc cancels
-- [ ] Download Template (matches `csv-import-example.csv` and `BoardDefaults`)
+- [x] New Board dialog: Build in the editor / Import from CSV; Esc cancels
+- [x] Download Template (matches `csv-import-example.csv` and `BoardDefaults`)
 - [x] CSV rules: columns any order, case-insensitive headers, extra columns ignored, `round`/`category`/`value`/`question`/`answer`/`daily_double`, `$1,000` values, 6 × 5 per round, exactly one Final row, BOM, RFC 4180 quoting, spreadsheet row numbers
-- [ ] Every issue listed; default-text warning with Cancel / Play Anyway; Save and Play writes `.json`; title from file name
+- [x] Every issue listed; default-text warning with Cancel / Play Anyway; Save and Play writes `.json`; title from file name
 
 ### Running a game
 - [ ] Control toolbar: round title + progress, Buzzers (hidden when off), Show Display, Final, Next Round, Sound menu, Shortcuts button, Return to Board on clues
@@ -789,7 +790,7 @@ one is possible.
 |---|---|
 | Two implementations of the buzzer rules (Swift in the server, TS in the app) drift | Port tests 1:1; add a shared conformance suite (JSON message transcripts) and run it against both the TS room and the Swift server in CI; protocol changes land in both in the same release |
 | Timer drift and responsiveness when the app is in the background | Anchor-based timers, `backgroundThrottling: false` on Control/Display, power save blocker while the server runs |
-| Edit ▸ Undo routing (score undo, editor undo, text-field undo) | Custom Edit menu items: if a text input has focus and the editor isn't coalescing typing, use `webContents.undo()`; otherwise route to the window's stack. Port `EditorUndoController.registersTypingSteps` behaviour and cover with e2e |
+| Edit ▸ Undo routing (score undo, editor undo, text-field undo) | Custom Edit menu items: if a text input has focus and the editor isn't coalescing typing, use `webContents.undo()`; otherwise route to the window's stack. Port `EditorUndoController.registersTypingSteps` behaviour and cover with e2e. Until #8 the editor handles ⌘Z / ⇧⌘Z itself, in text fields too (its steps coalesce typing, so the field's own undo is skipped), and shows Undo / Redo buttons named by step |
 | HEIC/BMP decoding outside macOS | D6 fallbacks; tests with fixtures for every accepted format on all three OSes |
 | Firewall prompts block phones on Windows | Walkthrough and setup panel explain the prompt; troubleshooting doc per OS; log listener start with bound addresses |
 | Linux secret storage unavailable | `safeStorage.isEncryptionAvailable()` false → external server disabled with an explanation |

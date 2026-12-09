@@ -17,10 +17,10 @@ a **Control** window, the room watches the **Display** window on a TV or project
 buzz in from their phones through a web page the app serves on your network. No accounts, no
 backend, no internet needed.
 
-> **Status: early port.** You can host a game with the built-in boards on the Control and
-> Display windows, with teams buzzing in from their phones over your Wi-Fi or through a
-> self-hosted buzzer server. The board editor, sounds, the rest of Settings and menus arrive
-> phase by phase; see
+> **Status: early port.** You can build and edit boards in the board editor (or import a
+> CSV), then host a game on the Control and Display windows, with teams buzzing in from their
+> phones over your Wi-Fi or through a self-hosted buzzer server. Sounds, the rest of Settings
+> and menus arrive phase by phase; see
 > [`PORTING.md`](PORTING.md) for the plan and the parity checklist.
 
 ### Phone buzzers
@@ -124,6 +124,18 @@ They are defined once in `src/core/shortcuts/catalog.ts`; the app menus take the
 | ⌘+ / Ctrl++ | Timer +5 s |
 | ⌘Z / Ctrl+Z | Undo score change |
 | ⇧⌘Z / Ctrl+Shift+Z | Redo score change |
+| ⌘N / Ctrl+N | New Board (opens the board editor) |
+
+In the board editor:
+
+| Keys | Action |
+|---|---|
+| ⌘S / Ctrl+S | Save Game (also while typing in a field) |
+| ⌘Z / Ctrl+Z | Undo the last edit (named, e.g. "Undo Edit Clue"); typing in one field within a second is one step |
+| ⇧⌘Z / Ctrl+Shift+Z | Redo |
+| Tab / Return | Clue → response; Return in the response closes the clue (Final: category → clue → response) |
+| Shift+Tab | Back to the previous field |
+| Esc | Close the clue editor |
 
 ## Documentation
 

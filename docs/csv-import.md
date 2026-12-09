@@ -2,16 +2,21 @@
 
 A game can be built in a spreadsheet and imported from a CSV file.
 
-1. Download the template (`openpardy-template.csv`): the headers and a complete game filled
+Start from the launch screen: **New Board** opens the New Game dialog, with **Build in the
+Editor** on one side and **Import from SpreadSheet** on the other.
+
+1. **Download Template** saves `openpardy-template.csv`: the headers and a complete game filled
    with default text (`Category N`, `Category N · $VALUE question` / `answer`, the Daily
    Doubles, and a Final row). It uses the same defaults as a new game in the editor
    (`core/model/boardDefaults.ts`). [`csv-import-example.csv`](csv-import-example.csv) is a
    filled-in example.
 2. Edit it in any spreadsheet app and export it as **CSV (UTF-8)**.
-3. Import it. A valid file is saved as a `.json` board and can be played right away.
+3. **Upload SpreadSheet** to import it. **Save and Play** saves a valid file as a `.json`
+   board and starts the game. A CSV can also be opened with Edit Board, to add pictures.
 
 If the file imports but a category, question, or answer cell still has the template's default
-text, a warning lists those cells (same row/column format). The warning never blocks.
+text, a warning lists those cells (same row/column format), with **Cancel** and **Play
+Anyway**. The warning never blocks.
 
 If anything is wrong, nothing is imported and every problem is listed with its row and
 column. The game's title comes from the CSV's file name, and the rounds are named

@@ -5,13 +5,21 @@ import { LoggedButton } from '../../../../components/shared/logging/LoggedButton
 import { t } from '../../../../i18n/t'
 import styles from './BuiltInGamePicker.module.css'
 
-/** The Play sheet: one button per built-in game, or load a file (Macpardy `BuiltInGamePicker`). */
+/**
+ * The Play and Edit Board sheets: one button per built-in game, or load a file (Macpardy
+ * `BuiltInGamePicker`).
+ */
 export function BuiltInGamePicker({
+  title = t('launch.picker.play_title'),
+  name = 'Launch › Game picker',
   games,
   onPick,
   onLoadFile,
   onCancel,
 }: {
+  readonly title?: string
+  /** For the log lines: `Launch › Edit picker`. */
+  readonly name?: string
   readonly games: readonly BuiltInGameItem[]
   readonly onPick: (game: BuiltInGameItem) => void
   readonly onLoadFile: () => void
@@ -19,12 +27,12 @@ export function BuiltInGamePicker({
 }) {
   return (
     <Dialog
-      name="Launch › Game picker"
-      title={t('launch.picker.play_title')}
+      name={name}
+      title={title}
       onCancel={onCancel}
       actions={
         <LoggedButton
-          location="Launch › Game picker › Cancel"
+          location={`${name} › Cancel`}
           className={buttons['button']}
           onClick={onCancel}
         >
@@ -36,7 +44,7 @@ export function BuiltInGamePicker({
         {games.map((game) => (
           <LoggedButton
             key={game.id}
-            location={`Launch › Game picker › ${game.title}`}
+            location={`${name} › ${game.title}`}
             className={`${buttons['button']} ${buttons['large']} ${buttons['fullWidth']}`}
             onClick={() => {
               onPick(game)
@@ -46,7 +54,7 @@ export function BuiltInGamePicker({
           </LoggedButton>
         ))}
         <LoggedButton
-          location="Launch › Game picker › Load my own file"
+          location={`${name} › Load my own file`}
           className={`${buttons['button']} ${buttons['large']} ${buttons['fullWidth']}`}
           onClick={onLoadFile}
         >

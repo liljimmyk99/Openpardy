@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import { formatShortcut } from '../../../../core/shortcuts/formatter'
-import type { AppView, BuiltInGameItem, LoadProblemItem } from '../../../../shared/ipc'
+import type {
+  AppView,
+  BuiltInGameItem,
+  EditorOpenRequest,
+  LoadProblemItem,
+} from '../../../../shared/ipc'
 import buttons from '../../../components/shared/buttons.module.css'
 import { Dialog } from '../../../components/shared/Dialog'
 import { LaunchTitle } from '../../../components/shared/LaunchTitle'
@@ -9,6 +14,7 @@ import { isMac, send } from '../../../hooks/useApp'
 import { t } from '../../../i18n/t'
 import { useLog } from '../../../logging/LogContext'
 import { BoardLoadErrorDialog } from '../dialogs/BoardLoadErrorDialog'
+import { NewGameDialog } from '../newGame/NewGameDialog'
 import { BuiltInGamePicker } from './components/BuiltInGamePicker'
 import { LaunchActionTile } from './components/LaunchActionTile'
 import { ResumeGameBanner } from './components/ResumeGameBanner'
@@ -18,7 +24,14 @@ type Sheet =
   | { readonly kind: 'none' }
   | { readonly kind: 'resumeAlert' }
   | { readonly kind: 'discardConfirm' }
-  | { readonly kind: 'picker'; readonly games: readonly BuiltInGameItem[] }
+  | {
+      readonly kind: 'picker'
+      readonly mode: 'play' | 'edit'
+      readonly games: readonly BuiltInGameItem[]
+    }
+  | { readonly kind: 'newGame' }
+  /** The editor has unsaved edits; opening this board replaces them. */
+  | { readonly kind: 'discardEdits'; readonly request: EditorOpenRequest }
   | {
       readonly kind: 'loadError'
       readonly fileName: string
@@ -28,9 +41,9 @@ type Sheet =
 const NONE: Sheet = { kind: 'none' }
 
 /**
- * The Control window before a game is picked (Macpardy `LaunchScreenView`): Play, New Board,
- * Edit Board, the resume banner and the tour link. New and Edit open the editor, which comes
- * with #6, so they're disabled until then.
+ * The Control window before a game is picked (Macpardy `LaunchScreenView`): Play, New Board
+ * (the New Game sheet), Edit Board (a built-in copy or a file, in the editor), the resume
+ * banner and the tour link.
  */
 export function LaunchScreen({ view }: { readonly view: AppView }) {
   const logger = useLog()
@@ -46,14 +59,24 @@ export function LaunchScreen({ view }: { readonly view: AppView }) {
     }
   }
 
-  const openPicker = async () => {
+  const openInEditor = async (request: EditorOpenRequest) => {
+    const result = await window.openpardy.editor.open(request)
+    if (result.kind === 'needsConfirmReplace') setSheet({ kind: 'discardEdits', request })
+    else if (result.kind === 'failed') {
+      setSheet({ kind: 'loadError', fileName: result.fileName, problems: result.problems })
+    }
+  }
+
+  /** Offers the built-in games before the file picker; with none, goes straight to the picker. */
+  const openPicker = async (mode: 'play' | 'edit' = 'play') => {
     const games = await window.openpardy.launch.builtInGames()
     if (games.length === 0) {
       logger.nav('No built-in games: opening the file picker')
-      await playFile()
+      if (mode === 'play') await playFile()
+      else await openInEditor({ kind: 'file', force: false })
       return
     }
-    setSheet({ kind: 'picker', games })
+    setSheet({ kind: 'picker', mode, games })
   }
 
   const handlePlay = () => {
@@ -83,16 +106,18 @@ export function LaunchScreen({ view }: { readonly view: AppView }) {
           icon="+"
           shortcut={formatShortcut('newBoard', isMac)}
           location="Launch › New Board"
-          disabled
-          onPress={() => undefined}
+          onPress={() => {
+            setSheet({ kind: 'newGame' })
+          }}
         />
         <LaunchActionTile
           title={t('launch.tile.edit')}
           caption={t('launch.tile.edit.caption')}
           icon="✎"
           location="Launch › Edit Board"
-          disabled
-          onPress={() => undefined}
+          onPress={() => {
+            void openPicker('edit')
+          }}
         />
       </div>
 
@@ -191,7 +216,7 @@ export function LaunchScreen({ view }: { readonly view: AppView }) {
         />
       )}
 
-      {sheet.kind === 'picker' && (
+      {sheet.kind === 'picker' && sheet.mode === 'play' && (
         <BuiltInGamePicker
           games={sheet.games}
           onCancel={close}
@@ -204,6 +229,65 @@ export function LaunchScreen({ view }: { readonly view: AppView }) {
             close()
             void playFile()
           }}
+        />
+      )}
+
+      {sheet.kind === 'picker' && sheet.mode === 'edit' && (
+        <BuiltInGamePicker
+          name="Launch › Edit picker"
+          title={t('launch.picker.edit_title')}
+          games={sheet.games}
+          onCancel={close}
+          onPick={(game) => {
+            close()
+            void openInEditor({ kind: 'builtIn', gameId: game.id, force: false })
+          }}
+          onLoadFile={() => {
+            close()
+            void openInEditor({ kind: 'file', force: false })
+          }}
+        />
+      )}
+
+      {sheet.kind === 'newGame' && (
+        <NewGameDialog
+          onCancel={close}
+          onBuildInEditor={() => {
+            close()
+            void openInEditor({ kind: 'new' })
+          }}
+        />
+      )}
+
+      {sheet.kind === 'discardEdits' && (
+        <Dialog
+          name="Launch › Replace editor changes"
+          title={t('board_open.discard_edits.title')}
+          message={t('board_open.discard_edits.message')}
+          onCancel={close}
+          actions={
+            <>
+              <LoggedButton
+                location="Launch › Replace editor changes › Cancel"
+                className={buttons['button']}
+                autoFocus
+                onClick={close}
+              >
+                {t('common.cancel')}
+              </LoggedButton>
+              <LoggedButton
+                location="Launch › Replace editor changes › Replace"
+                className={`${buttons['button']} ${buttons['destructive']}`}
+                onClick={() => {
+                  const { request } = sheet
+                  close()
+                  if (request.kind !== 'new') void openInEditor({ ...request, force: true })
+                }}
+              >
+                {t('board_open.discard_edits.confirm')}
+              </LoggedButton>
+            </>
+          }
         />
       )}
 
