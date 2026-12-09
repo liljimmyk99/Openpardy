@@ -14,6 +14,18 @@ import { SerialQueue } from '../util/SerialQueue'
 
 export const HOST_TOKEN_FILE_NAME = 'buzzer-host-token.bin'
 
+/**
+ * Whether `safeStorage` really protects data here, judged from something it encrypted. On
+ * Linux with no Secret Service or KWallet, Chromium encrypts with a fixed, public key and marks
+ * the bytes `v10`; a keyring-backed key gives `v11`. (`getSelectedStorageBackend()` can't be
+ * used: it describes the deprecated sync API, which says `basic_text` without a desktop session
+ * even when the async API uses the keyring.)
+ */
+export function isKeystoreBacked(platform: NodeJS.Platform, encryptedProbe: Buffer): boolean {
+  if (platform !== 'linux') return true
+  return encryptedProbe.subarray(0, 3).toString('latin1') !== 'v10'
+}
+
 export interface HostTokenStore {
   /** The saved token, or undefined when none is set. */
   token(): string | undefined

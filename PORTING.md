@@ -377,7 +377,7 @@ Nested private types move with their parent unless listed.
 | `Buzzer/DisconnectReason+Network` | `main/buzzer/disconnectReasonNode.ts` (Node `errno` codes → reason text) |
 | `Buzzer/RemoteBuzzerBackend` | `main/buzzer/RemoteBackend.ts` (reconnect with backoff inside the grace period) |
 | `Buzzer/HostSocket`, `URLSessionHostSocket`, `BuzzerHostLimits` | `main/buzzer/HostSocket.ts` (`ws` client; fake in tests) |
-| `Buzzer/HostTokenStore` (Keychain / in-memory) | `main/persistence/HostTokenStore.ts` (async `safeStorage` / in-memory; refuses to save on Linux `basic_text`) |
+| `Buzzer/HostTokenStore` (Keychain / in-memory) | `main/persistence/HostTokenStore.ts` (async `safeStorage` / in-memory; refuses to save when Linux has no keyring (`isKeystoreBacked`)) |
 | `MacpardyApp` buzzer backend factory, settings bindings | `main/index.ts` (`createBackend` by `serverMode`) + `main/settings/SettingsHost.ts` (`SettingsView` / `SettingsIntent` over IPC) |
 | `Buzzer/AppBuzzerLogger` | not needed: the room logs straight to `AppLogger.buzzer` through the core `Logger` |
 | `Buzzer/QRCodeGenerator` | `main/buzzer/qr.ts` |

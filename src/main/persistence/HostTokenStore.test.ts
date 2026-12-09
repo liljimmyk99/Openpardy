@@ -6,6 +6,7 @@ import { captureLogsAsync } from '../../core/logging/captureLogs'
 import {
   HOST_TOKEN_FILE_NAME,
   InMemoryHostTokenStore,
+  isKeystoreBacked,
   SafeStorageHostTokenStore,
   type TokenCipher,
 } from './HostTokenStore'
@@ -76,6 +77,18 @@ describe('SafeStorageHostTokenStore', () => {
     })
     expect(log.messages.length).toBeGreaterThan(0)
     expect(log.messages.some((message) => message.includes('logged-secret-1234'))).toBe(false)
+  })
+})
+
+describe('isKeystoreBacked', () => {
+  it('refuses the fixed Linux key and accepts a keyring key', () => {
+    expect(isKeystoreBacked('linux', Buffer.from('v10abc'))).toBe(false)
+    expect(isKeystoreBacked('linux', Buffer.from('v11abc'))).toBe(true)
+  })
+
+  it('trusts the keystore on macOS and Windows', () => {
+    expect(isKeystoreBacked('darwin', Buffer.from('v10abc'))).toBe(true)
+    expect(isKeystoreBacked('win32', Buffer.from('v10abc'))).toBe(true)
   })
 })
 

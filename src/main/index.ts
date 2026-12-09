@@ -16,7 +16,7 @@ import { GameHost } from './game/GameHost'
 import { t } from './i18n'
 import { registerIpc } from './ipc/registerIpc'
 import { AppLogger, setLogSink, stdoutSink } from './logging/AppLogger'
-import { SafeStorageHostTokenStore } from './persistence/HostTokenStore'
+import { isKeystoreBacked, SafeStorageHostTokenStore } from './persistence/HostTokenStore'
 import { SaveStore } from './persistence/SaveStore'
 import { SettingsStore } from './persistence/SettingsStore'
 import { SettingsHost } from './settings/SettingsHost'
@@ -54,7 +54,7 @@ async function launch(): Promise<void> {
       // Linux without a keyring falls back to a fixed key: not real encryption, so refuse it.
       isAvailable: async () =>
         (await safeStorage.isAsyncEncryptionAvailable()) &&
-        !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text'),
+        isKeystoreBacked(process.platform, await safeStorage.encryptStringAsync('probe')),
       encrypt: (text) => safeStorage.encryptStringAsync(text),
       decrypt: async (data) => {
         const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(data)

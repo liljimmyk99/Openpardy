@@ -5,9 +5,8 @@
 //   OPENPARDY_E2E_SERVER_TOKEN  the server's MACPARDY_HOST_TOKEN
 //
 // The token goes in through the Settings window and is stored with safeStorage, as for a
-// host. On Linux that needs an unlocked keyring, so CI starts gnome-keyring, sets
-// XDG_CURRENT_DESKTOP=GNOME and passes
-// OPENPARDY_E2E_PASSWORD_STORE=gnome-libsecret.
+// host. On Linux that needs an unlocked keyring, so CI starts gnome-keyring first (with no
+// desktop session, which also covers hosts running without one).
 
 import { chromium, expect, test } from '@playwright/test'
 import { playBuiltInGame, skipWalkthrough } from './flows'
@@ -15,15 +14,11 @@ import { freshUserData, launchApp } from './launch'
 
 const serverUrl = process.env['OPENPARDY_E2E_SERVER_URL'] ?? ''
 const token = process.env['OPENPARDY_E2E_SERVER_TOKEN'] ?? ''
-const passwordStore = process.env['OPENPARDY_E2E_PASSWORD_STORE'] ?? ''
 
 test.skip(serverUrl === '' || token === '', 'No self-hosted buzzer server configured')
 
 test('hosts a game through a self-hosted buzzer server', async () => {
-  const app = await launchApp(
-    freshUserData({ 'settings.buzzers.enabled': true }),
-    passwordStore === '' ? [] : [`--password-store=${passwordStore}`],
-  )
+  const app = await launchApp(freshUserData({ 'settings.buzzers.enabled': true }))
   const browser = await chromium.launch()
   try {
     const control = await app.firstWindow()
@@ -33,15 +28,6 @@ test('hosts a game through a self-hosted buzzer server', async () => {
     const settingsPromise = app.waitForEvent('window')
     await control.keyboard.press(process.platform === 'darwin' ? 'Meta+Comma' : 'Control+Comma')
     const settings = await settingsPromise
-    // What the keystore looks like to the app, for when the token field stays disabled.
-    const keystore = await app.evaluate(async ({ safeStorage }) => ({
-      async: await safeStorage.isAsyncEncryptionAvailable(),
-      backend: process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : 'n/a',
-    }))
-    console.log(`Keystore: async=${String(keystore.async)} backend=${keystore.backend}`)
-    expect(keystore.backend, 'Linux needs a Secret Service keyring to save the token').not.toBe(
-      'basic_text',
-    )
     await settings.getByLabel('External server (phones anywhere)').check()
     const address = settings.getByLabel('Server address')
     await address.fill(serverUrl)
