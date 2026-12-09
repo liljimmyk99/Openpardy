@@ -16,6 +16,20 @@ const names = (recents: RecentBoards): string[] =>
   recents.paths.map((entry) => path.basename(entry))
 
 describe('RecentBoards', () => {
+  it('tells listeners about every change', async () => {
+    const recents = await RecentBoards.create(memoryRecentsStorage())
+    let changes = 0
+    const remove = recents.onChange(() => {
+      changes += 1
+    })
+    await recents.note(file('a'))
+    await recents.remove(file('a'))
+    await recents.clear()
+    remove()
+    await recents.note(file('b'))
+    expect(changes).toBe(3)
+  })
+
   it('lists the newest first', async () => {
     const recents = await RecentBoards.create(memoryRecentsStorage())
     await recents.note(file('a'))

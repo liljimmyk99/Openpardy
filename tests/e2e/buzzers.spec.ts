@@ -2,7 +2,7 @@
 import { createServer } from 'node:net'
 import { chromium, expect, test, type Browser, type Page } from '@playwright/test'
 import type { OpenpardyApi } from '../../src/shared/api'
-import { playBuiltInGame, skipWalkthrough } from './flows'
+import { clickMenu, playBuiltInGame, skipWalkthrough } from './flows'
 import { freshUserData, launchApp } from './launch'
 
 /** A port nothing listens on right now. */
@@ -74,7 +74,7 @@ test('phones join, buzz in, wager and answer the Final', async () => {
     await control.getByRole('button', { name: /Return to Board/ }).click()
 
     // The join screen goes over the board, and away again when the phase changes.
-    await control.keyboard.press(process.platform === 'darwin' ? 'Meta+j' : 'Control+j')
+    await clickMenu(app, 'game.joinScreen')
     await expect(display.getByText('Grab a buzzer!')).toBeVisible()
 
     // Final: Blue (the only team above $0) wagers and answers from its phone.

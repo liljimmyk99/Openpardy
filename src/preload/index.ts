@@ -68,6 +68,9 @@ const api: OpenpardyApi = {
     resolveClose(proceed) {
       ipcRenderer.send(IpcChannel.editorCloseResolved, { proceed })
     },
+    setUndoState(state) {
+      ipcRenderer.send(IpcChannel.editorUndoState, state)
+    },
   },
   csv: {
     saveTemplate: () =>
@@ -90,6 +93,24 @@ const api: OpenpardyApi = {
     },
     open() {
       ipcRenderer.send(IpcChannel.openSettings)
+    },
+  },
+  menu: {
+    onCommand: (listener) => listen(IpcChannel.menuCommand, listener),
+  },
+  shortcuts: {
+    open() {
+      ipcRenderer.send(IpcChannel.openShortcuts)
+    },
+  },
+  boardOpen: {
+    subscribe(listener) {
+      const remove = listen(IpcChannel.boardOpenPrompt, listener)
+      ipcRenderer.send(IpcChannel.boardOpenSubscribe)
+      return remove
+    },
+    answer(answer) {
+      ipcRenderer.send(IpcChannel.boardOpenAnswer, answer)
     },
   },
   log(entry) {

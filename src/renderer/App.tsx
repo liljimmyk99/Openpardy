@@ -2,6 +2,7 @@ import { ControlWindow } from './windows/control/ControlWindow'
 import { BoardEditorWindow } from './windows/editor/BoardEditor'
 import { DisplayWindow } from './windows/display/DisplayWindow'
 import { SettingsWindow } from './windows/settings/SettingsWindow'
+import { ShortcutsWindow } from './windows/shortcuts/ShortcutsWindow'
 import { routeFromHash } from './routing'
 
 export function App() {
@@ -14,6 +15,8 @@ export function App() {
       return <SettingsWindow />
     case 'editor':
       return <BoardEditorWindow />
+    case 'shortcuts':
+      return <ShortcutsWindow />
     case undefined:
       return null
   }

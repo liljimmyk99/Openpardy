@@ -57,3 +57,44 @@ export async function clickToClose(page: Page, button: Locator): Promise<void> {
   })
   await closed
 }
+
+/**
+ * Chooses an application menu item by its id (`game.revealAnswer`, `app.settings`), as a click
+ * or its shortcut does. Playwright's key presses go to the page, not to native menu
+ * accelerators, so specs drive the menus this way. Fails if the item is missing or disabled.
+ */
+export async function clickMenu(app: ElectronApplication, id: string): Promise<void> {
+  const result = await app.evaluate(({ Menu, BrowserWindow }, itemId) => {
+    const item = Menu.getApplicationMenu()?.getMenuItemById(itemId)
+    if (!item) return 'missing'
+    if (!item.enabled) return 'disabled'
+    const focused = BrowserWindow.getFocusedWindow() ?? undefined
+    // Electron types `click` loosely; it takes (event?, focusedWindow?, focusedWebContents?).
+    const click = item.click as (event?: unknown, window?: unknown) => void
+    click.call(item, undefined, focused)
+    return 'clicked'
+  }, id)
+  expect(result, `menu item ${id}`).toBe('clicked')
+}
+
+/** A menu item's label and enabled state, once the menu has caught up with the app's state. */
+export async function menuItem(
+  app: ElectronApplication,
+  id: string,
+): Promise<
+  { readonly label: string; readonly enabled: boolean; readonly checked: boolean } | undefined
+> {
+  return app.evaluate(({ Menu }, itemId) => {
+    const item = Menu.getApplicationMenu()?.getMenuItemById(itemId)
+    return item ? { label: item.label, enabled: item.enabled, checked: item.checked } : undefined
+  }, id)
+}
+
+/** Waits for a menu item to be enabled or disabled (the menu rebuilds just after a change). */
+export async function expectMenuEnabled(
+  app: ElectronApplication,
+  id: string,
+  enabled: boolean,
+): Promise<void> {
+  await expect.poll(async () => (await menuItem(app, id))?.enabled, { message: id }).toBe(enabled)
+}

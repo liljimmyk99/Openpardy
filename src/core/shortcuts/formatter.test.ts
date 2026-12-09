@@ -30,15 +30,25 @@ describe('formatShortcutKeys (ShortcutFormatterTests)', () => {
     expect(formatShortcut('showLogs', false)).toBe('Ctrl+Alt+L')
     expect(formatShortcut('nextRound', false)).toBe('Ctrl+→')
     expect(formatShortcut('timerMinus5', false)).toBe('Ctrl+-')
+    expect(formatShortcut('fullScreen', false)).toBe('F11')
+    expect(formatShortcut('fullScreen', true)).toBe('⌃⌘F')
   })
 })
 
 describe('accelerator', () => {
-  it('builds Electron accelerators', () => {
-    expect(accelerator('buzzers')).toBe('CmdOrCtrl+Shift+B')
-    expect(accelerator('nextRound')).toBe('CmdOrCtrl+Right')
-    expect(accelerator('timerPlus5')).toBe('CmdOrCtrl+Plus')
-    expect(accelerator('timerMinus5')).toBe('CmdOrCtrl+-')
-    expect(accelerator('fullScreen')).toBe('CmdOrCtrl+Ctrl+F')
+  it('builds Electron accelerators with ⌘ on macOS', () => {
+    expect(accelerator('buzzers', true)).toBe('Cmd+Shift+B')
+    expect(accelerator('nextRound', true)).toBe('Cmd+Right')
+    expect(accelerator('timerPlus5', true)).toBe('Cmd+Plus')
+    expect(accelerator('timerMinus5', true)).toBe('Cmd+-')
+    expect(accelerator('showLogs', true)).toBe('Cmd+Alt+L')
+    expect(accelerator('fullScreen', true)).toBe('Cmd+Ctrl+F')
+  })
+
+  it('uses Ctrl on Windows and Linux, and F11 for full screen', () => {
+    expect(accelerator('buzzers', false)).toBe('Ctrl+Shift+B')
+    expect(accelerator('resetTimer', false)).toBe('Ctrl+Left')
+    expect(accelerator('showLogs', false)).toBe('Ctrl+Alt+L')
+    expect(accelerator('fullScreen', false)).toBe('F11')
   })
 })

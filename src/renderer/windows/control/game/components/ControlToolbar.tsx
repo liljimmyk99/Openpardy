@@ -11,8 +11,8 @@ import { SoundMenu } from './SoundMenu'
 
 /**
  * The Control window's toolbar (Macpardy `ControlToolbar`): Return to Board on a clue, the round
- * title and progress, the Buzzers button, the Sound menu, Show Display, and Final / Next Round
- * on the board. The Shortcuts window (#8) joins it later.
+ * title and progress, the Buzzers button, the Sound menu, Shortcuts, Show Display, and Final /
+ * Next Round on the board. Its buttons have no shortcuts of their own: those are the menus'.
  */
 export function ControlToolbar({
   view,
@@ -49,6 +49,16 @@ export function ControlToolbar({
           <BuzzerStatusButton view={view} isOpen={buzzersOpen} onOpenChange={onBuzzersOpenChange} />
         )}
         <SoundMenu />
+        <LoggedButton
+          location="Control › Toolbar › Shortcuts"
+          className={buttons['button']}
+          title={`${t('shortcuts.toolbar.help')} (${formatShortcut('keyboardShortcuts', isMac)})`}
+          onClick={() => {
+            window.openpardy.shortcuts.open()
+          }}
+        >
+          ⌨ {t('shortcuts.toolbar')}
+        </LoggedButton>
         <LoggedButton
           location="Control › Toolbar › Show display"
           className={buttons['button']}

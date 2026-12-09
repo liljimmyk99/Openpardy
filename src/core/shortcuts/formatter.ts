@@ -2,7 +2,7 @@
  * Draws a shortcut the way the host's OS does (Macpardy `ShortcutFormatter`): menu glyphs on
  * macOS (`⇧⌘B`), `Ctrl+Shift+B` text on Windows and Linux.
  */
-import { SHORTCUTS, type AppShortcut, type ShortcutKey, type ShortcutModifier } from './catalog'
+import { platformKeys, type AppShortcut, type ShortcutKey, type ShortcutModifier } from './catalog'
 
 const MAC_KEYS: Readonly<Record<string, string>> = {
   left: '←',
@@ -14,6 +14,7 @@ const MAC_KEYS: Readonly<Record<string, string>> = {
   delete: '⌫',
   tab: '⇥',
   space: 'Space',
+  f11: 'F11',
   '-': '−',
 }
 
@@ -27,6 +28,7 @@ const OTHER_KEYS: Readonly<Record<string, string>> = {
   delete: 'Backspace',
   tab: 'Tab',
   space: 'Space',
+  f11: 'F11',
 }
 
 export function keyGlyph(key: ShortcutKey, isMac: boolean): string {
@@ -60,7 +62,7 @@ export function formatShortcutKeys(
 
 /** The shortcut as menus draw it: `⇧⌘B` on macOS, `Ctrl+Shift+B` elsewhere. */
 export function formatShortcut(id: AppShortcut, isMac: boolean): string {
-  const definition = SHORTCUTS[id]
+  const definition = platformKeys(id, isMac)
   return formatShortcutKeys(definition.key, definition.modifiers, isMac)
 }
 
@@ -74,17 +76,20 @@ const ACCELERATOR_KEYS: Readonly<Record<string, string>> = {
   delete: 'Backspace',
   tab: 'Tab',
   space: 'Space',
+  f11: 'F11',
   '+': 'Plus',
 }
 
-/** An Electron accelerator string, e.g. `CmdOrCtrl+Shift+B`. */
-export function accelerator(id: AppShortcut): string {
-  const definition = SHORTCUTS[id]
-  const has = (modifier: ShortcutModifier) =>
-    (definition.modifiers as readonly ShortcutModifier[]).includes(modifier)
+/**
+ * An Electron accelerator string for this platform: `Cmd+Shift+B` on macOS, `Ctrl+Shift+B`
+ * elsewhere (Windows and Linux full screen is F11).
+ */
+export function accelerator(id: AppShortcut, isMac: boolean): string {
+  const definition = platformKeys(id, isMac)
+  const has = (modifier: ShortcutModifier) => definition.modifiers.includes(modifier)
   const parts = [
-    has('command') ? 'CmdOrCtrl' : undefined,
-    has('control') ? 'Ctrl' : undefined,
+    has('command') ? (isMac ? 'Cmd' : 'Ctrl') : undefined,
+    has('control') && isMac ? 'Ctrl' : undefined,
     has('option') ? 'Alt' : undefined,
     has('shift') ? 'Shift' : undefined,
     ACCELERATOR_KEYS[definition.key] ?? definition.key.toUpperCase(),

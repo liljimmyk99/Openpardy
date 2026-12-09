@@ -6,6 +6,7 @@ import {
   SHORTCUTS,
   isPlainKey,
   matchesShortcut,
+  platformKeys,
   shortcutAreaTitleKey,
   shortcutGroups,
   type KeyPress,
@@ -31,6 +32,18 @@ describe('shortcut catalog (ShortcutCatalogTests)', () => {
     const seen = new Map<string, string>()
     for (const id of ALL_SHORTCUTS) {
       const key = combo(SHORTCUTS[id])
+      expect(seen.get(key), `${id} and ${seen.get(key) ?? ''} share ${key}`).toBeUndefined()
+      seen.set(key, id)
+    }
+  })
+
+  it('gives no two shortcuts the same keys on Windows and Linux either', () => {
+    const seen = new Map<string, string>()
+    for (const id of ALL_SHORTCUTS) {
+      const keys = platformKeys(id, false)
+      // `command` and `control` are both Ctrl off macOS.
+      const mods = new Set(keys.modifiers.map((mod) => (mod === 'control' ? 'command' : mod)))
+      const key = `${[...mods].sort().join('+')}+${keys.key}`
       expect(seen.get(key), `${id} and ${seen.get(key) ?? ''} share ${key}`).toBeUndefined()
       seen.set(key, id)
     }
@@ -114,6 +127,13 @@ describe('matchesShortcut', () => {
       true,
     )
     expect(matchesShortcut('timerPlus5', press('=', { metaKey: true }), true)).toBe(true)
+  })
+
+  it('matches F11 for full screen off macOS', () => {
+    expect(matchesShortcut('fullScreen', press('F11'), false)).toBe(true)
+    expect(matchesShortcut('fullScreen', press('f', { metaKey: true, ctrlKey: true }), true)).toBe(
+      true,
+    )
   })
 
   it('tells plain keys apart', () => {

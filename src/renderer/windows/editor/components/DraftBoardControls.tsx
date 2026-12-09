@@ -38,7 +38,7 @@ function UnfilledSummary({ fields }: { readonly fields: readonly UnfilledField[]
 
 /**
  * Previous / next round, Undo / Redo, the unfilled count and Save Game (Macpardy
- * `DraftBoardControls`). Undo and Redo are here until the Edit menu arrives (#8).
+ * `DraftBoardControls`). Undo and Redo are also in the Edit menu, named by the same step.
  */
 export function DraftBoardControls({
   round,
