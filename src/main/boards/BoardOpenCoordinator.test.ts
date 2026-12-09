@@ -1,4 +1,5 @@
 // Ported from Macpardy BoardOpenCoordinatorTests (every case), plus stale answers and logging.
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { captureLogsAsync } from '../../core/logging/captureLogs'
 import { createLogger, discardLogs } from '../../core/logging/logger'
@@ -66,6 +67,7 @@ async function harness(
   return { coordinator, recents, prompts, started, edited, lastId }
 }
 
+// Open Recent keeps resolved paths: `/b/Night.json` is `D:\b\Night.json` on Windows.
 const board = writeJsonBoard(makeTestBoards(), 'Trivia Night')
 
 describe('BoardOpenCoordinator', () => {
@@ -87,7 +89,7 @@ describe('BoardOpenCoordinator', () => {
     await h.coordinator.answer({ id: h.lastId(), choice: 'play' })
     expect(h.started).toHaveLength(1)
     expect(h.started[0]?.length).toBe(3)
-    expect(h.recents.paths).toEqual(['/b/Night.json'])
+    expect(h.recents.paths).toEqual([path.resolve('/b/Night.json')])
   })
 
   it('asks before ending a game in progress, and only then starts', async () => {
@@ -115,7 +117,7 @@ describe('BoardOpenCoordinator', () => {
     await h.coordinator.answer({ id: h.lastId(), choice: 'edit' })
     expect(h.edited).toHaveLength(1)
     expect(h.started).toHaveLength(0)
-    expect(h.recents.paths).toEqual(['/b/Night.json'])
+    expect(h.recents.paths).toEqual([path.resolve('/b/Night.json')])
   })
 
   it('asks before replacing unsaved edits in the editor', async () => {
@@ -152,7 +154,7 @@ describe('BoardOpenCoordinator', () => {
     h.coordinator.open('/b/broken.json')
     await h.coordinator.answer({ id: h.lastId(), choice: 'play' })
     expect(h.prompts.at(-1)).toMatchObject({ kind: 'loadError' })
-    expect(h.recents.paths).toEqual(['/b/broken.json'])
+    expect(h.recents.paths).toEqual([path.resolve('/b/broken.json')])
   })
 
   it('ignores answers to a question that is no longer open', async () => {
@@ -163,7 +165,7 @@ describe('BoardOpenCoordinator', () => {
     await h.coordinator.answer({ id: first, choice: 'play' })
     expect(h.started).toHaveLength(0)
     await h.coordinator.answer({ id: h.lastId(), choice: 'play' })
-    expect(h.recents.paths).toEqual(['/b/B.json'])
+    expect(h.recents.paths).toEqual([path.resolve('/b/B.json')])
   })
 
   it('logs file names but never clue or answer text', async () => {
