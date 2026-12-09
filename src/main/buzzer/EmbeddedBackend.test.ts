@@ -13,6 +13,7 @@ import { BuzzerBackendError } from './BuzzerBackend'
 import { describeNodeError, remoteKey } from './disconnectReasonNode'
 import { EmbeddedBackend, joinUrls } from './EmbeddedBackend'
 import { NETWORK_POLL_MS, NetworkWatcher } from './NetworkWatcher'
+import { httpGet } from './testing/httpGet'
 
 const pagePath = join(import.meta.dirname, '..', '..', '..', 'resources', 'buzzer', 'buzzer.html')
 const backends: EmbeddedBackend[] = []
@@ -47,9 +48,8 @@ describe('EmbeddedBackend', () => {
     const session = await makeBackend().start()
     expect(session.joinCode).toBe('AAAAAA')
     expect(session.joinUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+\?code=AAAAAA$/)
-    const page = await fetch(session.baseUrl)
+    const page = await httpGet(session.baseUrl)
     expect(page.status).toBe(200)
-    await page.text()
   })
 
   it('refuses to start without a usable address', async () => {

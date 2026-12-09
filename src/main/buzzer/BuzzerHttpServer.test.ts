@@ -11,6 +11,7 @@ import { AppLogger } from '../logging/AppLogger'
 import { systemClock } from '../util/systemClock'
 import { systemScheduler } from '../util/systemScheduler'
 import { BuzzerHttpServer } from './BuzzerHttpServer'
+import { httpGet } from './testing/httpGet'
 
 const pagePath = join(import.meta.dirname, '..', '..', '..', 'resources', 'buzzer', 'buzzer.html')
 
@@ -82,13 +83,12 @@ async function openSocket(port: number, path = '/ws') {
 describe('BuzzerHttpServer', () => {
   it('serves the buzzer page and 404s everything else', async () => {
     const { port } = await startServer(makeRoom('PAGE01'))
-    const page = await fetch(`http://127.0.0.1:${port}/`)
-    const missing = await fetch(`http://127.0.0.1:${port}/nope`)
+    const page = await httpGet(`http://127.0.0.1:${port}/`)
+    const missing = await httpGet(`http://127.0.0.1:${port}/nope`)
     expect(page.status).toBe(200)
-    expect(page.headers.get('content-type')).toBe('text/html; charset=utf-8')
-    expect(await page.text()).toContain('<html')
+    expect(page.contentType).toBe('text/html; charset=utf-8')
+    expect(page.body).toContain('<html')
     expect(missing.status).toBe(404)
-    await missing.text()
   })
 
   it('refuses WebSocket upgrades on other paths', async () => {
