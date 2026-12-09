@@ -9,15 +9,17 @@ import { makeBoardLoadReport } from '../../core/board/boardLoadReport'
 import { describe as describeIntent } from '../../core/logging/verbose'
 import { IpcChannel, type PlayFileResult, type BuiltInGameItem } from '../../shared/ipc'
 import type { GameHost } from '../game/GameHost'
+import type { SettingsHost } from '../settings/SettingsHost'
 import { t } from '../i18n'
 import { AppLogger } from '../logging/AppLogger'
 import { fileKind, loadGame, splitFileName, type LoadDeps } from '../boards/BoardLoader'
 import type { RecentBoards } from '../boards/RecentBoards'
 import type { WindowManager } from '../windows/WindowManager'
-import { parseIntent, parseLogEntry, parseQuestionId } from './schemas'
+import { parseIntent, parseLogEntry, parseQuestionId, parseSettingsIntent } from './schemas'
 
 export interface IpcDeps {
   readonly host: GameHost
+  readonly settingsHost: SettingsHost
   readonly windows: WindowManager
   readonly recents: RecentBoards
   readonly builtInGames: () => Promise<readonly BuiltInGameItem[]>
@@ -30,7 +32,14 @@ const PLAY_EXTENSIONS = ['openpardy', 'macpardy', 'json']
 const errorText = (error: unknown): string =>
   error instanceof Error ? error.message : String(error)
 
-export function registerIpc({ host, windows, recents, builtInGames, loadDeps }: IpcDeps): void {
+export function registerIpc({
+  host,
+  settingsHost,
+  windows,
+  recents,
+  builtInGames,
+  loadDeps,
+}: IpcDeps): void {
   const subscriptions = new Map<number, () => void>()
 
   const subscribe = (contents: WebContents) => {
@@ -58,6 +67,36 @@ export function registerIpc({ host, windows, recents, builtInGames, loadDeps }: 
     host.dispatch(intent).catch((error: unknown) => {
       AppLogger.control.error(`Intent ${describeIntent(intent.type)} failed: ${errorText(error)}`)
     })
+  })
+
+  const settingsSubscriptions = new Map<number, () => void>()
+  ipcMain.on(IpcChannel.settingsSubscribe, (event) => {
+    const contents = event.sender
+    settingsSubscriptions.get(contents.id)?.()
+    const unsubscribe = settingsHost.subscribe((view) => {
+      if (!contents.isDestroyed()) contents.send(IpcChannel.settingsView, view)
+    })
+    settingsSubscriptions.set(contents.id, unsubscribe)
+    contents.once('destroyed', () => {
+      settingsSubscriptions.get(contents.id)?.()
+      settingsSubscriptions.delete(contents.id)
+    })
+  })
+
+  ipcMain.on(IpcChannel.settingsIntent, (_event, payload: unknown) => {
+    const intent = parseSettingsIntent(payload)
+    if (intent === undefined) {
+      AppLogger.control.warning('Ignored an invalid settings change from a window')
+      return
+    }
+    // Logged by type only: `setHostToken` carries the token.
+    settingsHost.dispatch(intent).catch((error: unknown) => {
+      AppLogger.control.error(`Settings change ${intent.type} failed: ${errorText(error)}`)
+    })
+  })
+
+  ipcMain.on(IpcChannel.openSettings, () => {
+    windows.show('settings')
   })
 
   ipcMain.on(IpcChannel.log, (_event, payload: unknown) => {

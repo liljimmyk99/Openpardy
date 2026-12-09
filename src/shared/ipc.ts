@@ -28,6 +28,14 @@ export const IpcChannel = {
   log: 'log:write',
   /** main → Control window: a `SoundCommand`. */
   sound: 'sound:command',
+  /** main → Settings window: `SettingsView`, on every change and once on subscribe. */
+  settingsView: 'settings:view',
+  /** window → main (send): ask for the current settings view. */
+  settingsSubscribe: 'settings:subscribe',
+  /** window → main (send): a `SettingsIntent`. */
+  settingsIntent: 'settings:intent',
+  /** window → main (send): open the Settings window, or bring it forward. */
+  openSettings: 'window:openSettings',
 } as const
 
 /** A summary of the auto-save, for the launch screen's resume banner. */
@@ -39,7 +47,6 @@ export interface SavedGameSummary {
   readonly teamCount: number
 }
 
-/** Everything a window draws. Question pictures are sent without their bytes. */
 /** The phone buzzers, as the Control and Display windows render them (main's `BuzzerState`). */
 export interface BuzzerView {
   readonly isRunning: boolean
@@ -64,6 +71,7 @@ export interface BuzzerView {
   readonly isJoinScreenOnDisplay: boolean
 }
 
+/** Everything a window draws. Question pictures are sent without their bytes. */
 export interface AppView {
   /** True from picking a board until Complete Game (Macpardy `hasSelectedGame`). */
   readonly hasSelectedGame: boolean
@@ -170,3 +178,36 @@ export type SoundCommand =
   | { readonly kind: 'stop'; readonly effect: SoundEffect }
   | { readonly kind: 'stopAll' }
   | { readonly kind: 'music'; readonly on: boolean }
+
+/** Where the buzzer server runs. */
+export type BuzzerServerModeView = 'builtIn' | 'external'
+
+/**
+ * What the Settings window draws. The host token is never in it: only whether one is saved.
+ * (Game and Sound panes join with #7.)
+ */
+export interface SettingsView {
+  readonly buzzers: {
+    readonly enabled: boolean
+    readonly port: number
+    readonly portRange: { readonly min: number; readonly max: number }
+    readonly serverMode: BuzzerServerModeView
+    /** The address as typed, saved on commit. */
+    readonly externalServerURL: string
+    /** Whether the address is usable (https, or http on loopback). */
+    readonly externalServerURLValid: boolean
+    readonly hasSavedToken: boolean
+    /** False where no OS keystore can encrypt the token (Linux without a keyring). */
+    readonly canSaveToken: boolean
+  }
+}
+
+/** A change the Settings window asks for. Main clamps and checks every value. */
+export type SettingsIntent =
+  | { readonly type: 'setBuzzersEnabled'; readonly enabled: boolean }
+  | { readonly type: 'setBuzzerPort'; readonly port: number }
+  | { readonly type: 'setBuzzerServerMode'; readonly mode: BuzzerServerModeView }
+  | { readonly type: 'setExternalServerURL'; readonly url: string }
+  /** The token travels only this way, window → main, and is never sent back. */
+  | { readonly type: 'setHostToken'; readonly token: string }
+  | { readonly type: 'removeHostToken' }

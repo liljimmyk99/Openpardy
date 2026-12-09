@@ -38,6 +38,19 @@ const api: OpenpardyApi = {
   sound: {
     onCommand: (listener) => listen(IpcChannel.sound, listener),
   },
+  settings: {
+    subscribe(listener) {
+      const remove = listen(IpcChannel.settingsView, listener)
+      ipcRenderer.send(IpcChannel.settingsSubscribe)
+      return remove
+    },
+    send(intent) {
+      ipcRenderer.send(IpcChannel.settingsIntent, intent)
+    },
+    open() {
+      ipcRenderer.send(IpcChannel.openSettings)
+    },
+  },
   log(entry) {
     ipcRenderer.send(IpcChannel.log, entry)
   },

@@ -88,3 +88,85 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # A short game through a real self-hosted buzzer server (Macpardy-Buzzer-Server), built from
+  # the tag Openpardy speaks host protocol v1 with. The token goes in through the Settings
+  # window and is stored with safeStorage, which on Linux needs an unlocked keyring.
+  external-server:
+    name: self-hosted buzzer server
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      BUZZER_SERVER_TAG: '0.1.0'
+      # A throwaway token for a server that only listens on this runner's loopback.
+      OPENPARDY_E2E_SERVER_TOKEN: ci-host-token-0123456789
+      OPENPARDY_E2E_SERVER_URL: http://127.0.0.1:8472
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: liljimmyk99/Macpardy-Buzzer-Server
+          ref: ${{ env.BUZZER_SERVER_TAG }}
+          path: buzzer-server
+
+      - name: Build and start the buzzer server
+        run: |
+          docker build -t macpardy-buzzer-server buzzer-server
+          docker run -d --name buzzer -p 127.0.0.1:8472:8472 \
+            -e MACPARDY_HOST_TOKEN="$OPENPARDY_E2E_SERVER_TOKEN" -e MACPARDY_LOG_LEVEL=debug \
+            macpardy-buzzer-server
+          for attempt in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8472/healthz && exit 0
+            sleep 1
+          done
+          docker logs buzzer
+          exit 1
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium and a keyring
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          sudo apt-get install -y gnome-keyring libsecret-tools dbus-x11
+
+      - name: Allow the Electron sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Build
+        run: pnpm build
+
+      - name: Play through the server
+        run: |
+          dbus-run-session -- bash -euo pipefail -c '
+            # Create and unlock the login keyring, then serve the Secret Service on this bus.
+            printf ci | gnome-keyring-daemon --unlock
+            eval "$(gnome-keyring-daemon --start --components=secrets)"
+            export GNOME_KEYRING_CONTROL
+            # Fail here, not in the test, if the keyring cannot store a secret.
+            printf probe | secret-tool store --label=ci-probe openpardy ci-probe
+            secret-tool lookup openpardy ci-probe >/dev/null
+            secret-tool clear openpardy ci-probe
+            xvfb-run -a pnpm exec playwright test tests/e2e/externalServer.spec.ts
+          '
+
+      - name: Server log
+        if: failure()
+        run: docker logs buzzer
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-external-server
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

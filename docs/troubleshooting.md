@@ -98,3 +98,10 @@ background at the time are the usual cause; keep the screen on during the game.
 The team keeps its score and its claim while its phone is away; the Control and Display flag
 it as disconnected. The phone rejoins its team by itself when it reconnects. Logs never contain
 clue text, answers, Final answers or the Game PIN.
+
+## "Reconnecting to the buzzer server…" (self-hosted)
+
+Openpardy shows this when it lost its connection to your self-hosted server. The server keeps
+the room for its grace period (30–60 s); if Openpardy gets back in time, play continues with
+the same PIN and phones. After that the room is closed and **Restart Buzzers** opens a new one.
+See [self-hosting.md](self-hosting.md#when-the-connection-drops) for the error messages.

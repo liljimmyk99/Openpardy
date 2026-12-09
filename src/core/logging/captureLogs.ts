@@ -27,3 +27,19 @@ export function captureLogs(body: () => void): CapturedLogs {
   }
   return { entries, messages: entries.map((entry) => entry.message) }
 }
+
+/**
+ * `captureLogs` for async work: everything logged until `body` settles, including by other
+ * work running meanwhile. Tests run one at a time, so that is only the code under test.
+ */
+export async function captureLogsAsync(body: () => Promise<void>): Promise<CapturedLogs> {
+  const entries: LogEntry[] = []
+  active.push(entries)
+  try {
+    await body()
+  } finally {
+    const index = active.lastIndexOf(entries)
+    if (index !== -1) active.splice(index, 1)
+  }
+  return { entries, messages: entries.map((entry) => entry.message) }
+}

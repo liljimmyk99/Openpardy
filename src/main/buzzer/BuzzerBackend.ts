@@ -76,4 +76,44 @@ export class BuzzerBackendError extends Error {
   static listenerFailed(port: number, detail: string): BuzzerBackendError {
     return new BuzzerBackendError('control.buzzer.error.start_failed', [port, detail])
   }
+
+  /** Self-hosted server: no usable server address or no host token in Settings. */
+  static notConfigured(): BuzzerBackendError {
+    return new BuzzerBackendError('control.buzzer.error.not_configured')
+  }
+
+  /** The server refused the host token. */
+  static badToken(): BuzzerBackendError {
+    return new BuzzerBackendError('control.buzzer.error.bad_token')
+  }
+
+  /** Too many wrong tokens from this computer; try again later. */
+  static rateLimited(): BuzzerBackendError {
+    return new BuzzerBackendError('control.buzzer.error.rate_limited')
+  }
+
+  /** The app and the server don't speak the same host protocol version. */
+  static unsupportedVersion(): BuzzerBackendError {
+    return new BuzzerBackendError('control.buzzer.error.unsupported_version')
+  }
+
+  /** The server has no room for another game. */
+  static serverFull(): BuzzerBackendError {
+    return new BuzzerBackendError('control.buzzer.error.server_full')
+  }
+
+  /** Taking a room back after a drop: the server no longer has it. */
+  static roomNotFound(): BuzzerBackendError {
+    return new BuzzerBackendError('control.buzzer.error.room_ended')
+  }
+
+  /** The server couldn't be reached or didn't answer. */
+  static unreachable(detail: string): BuzzerBackendError {
+    return new BuzzerBackendError('control.buzzer.error.unreachable', [detail])
+  }
+
+  /** Whether this is `unreachable`: worth retrying while reconnecting. */
+  get isUnreachable(): boolean {
+    return this.key === 'control.buzzer.error.unreachable'
+  }
 }

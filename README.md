@@ -18,8 +18,9 @@ buzz in from their phones through a web page the app serves on your network. No 
 backend, no internet needed.
 
 > **Status: early port.** You can host a game with the built-in boards on the Control and
-> Display windows, with teams buzzing in from their phones over your Wi-Fi. The self-hosted
-> buzzer server, the board editor, sounds, settings and menus arrive phase by phase; see
+> Display windows, with teams buzzing in from their phones over your Wi-Fi or through a
+> self-hosted buzzer server. The board editor, sounds, the rest of Settings and menus arrive
+> phase by phase; see
 > [`PORTING.md`](PORTING.md) for the plan and the parity checklist.
 
 ### Phone buzzers
@@ -30,7 +31,9 @@ open the link and type the PIN), pick their team and get a big buzz button. The 
 who buzzed first, runs the response countdown on the phones, and takes Final Openpardy wagers
 and answers from them. Phones are optional: a team without one plays as before.
 
-Phones must be on the same network as the computer. If they can't connect, see
+Phones must be on the same network as the computer. For players elsewhere, run the
+[self-hosted buzzer server](docs/self-hosting.md) and point Settings › Buzzers at it. If phones
+can't connect, see
 [`docs/troubleshooting.md`](docs/troubleshooting.md) (firewall prompts on Windows and Linux,
 guest Wi-Fi, Android Chrome's Nearby devices permission).
 
@@ -114,6 +117,7 @@ They are defined once in `src/core/shortcuts/catalog.ts`; the app menus take the
 | ⌘D / Ctrl+D | Show Display |
 | ⌘J / Ctrl+J | Show or hide the join screen (QR and PIN) on the Display |
 | ⇧⌘B / Ctrl+Shift+B | Open the Buzzers popover |
+| ⌘, / Ctrl+, | Settings (Buzzers) |
 | ⌘T / Ctrl+T | Start / pause the timer |
 | ⌘← / Ctrl+Left | Reset the timer |
 | ⌘− / Ctrl+− | Timer −5 s |
@@ -126,7 +130,8 @@ They are defined once in `src/core/shortcuts/catalog.ts`; the app menus take the
 - [`AGENTS.md`](AGENTS.md) (also read as `CLAUDE.md`): conventions for people and coding agents
 - [`PORTING.md`](PORTING.md): architecture, Swift → TypeScript mapping, phased plan, parity checklist
 - [`docs/troubleshooting.md`](docs/troubleshooting.md): phones that can't connect or keep dropping
-- [`docs/buzzer-protocol.md`](docs/buzzer-protocol.md): the built-in buzzer server and the vendored phone page
+- [`docs/buzzer-protocol.md`](docs/buzzer-protocol.md): the built-in buzzer server, the vendored phone page and the host protocol
+- [`docs/self-hosting.md`](docs/self-hosting.md): connecting to a self-hosted buzzer server
 - [`docs/board-format.md`](docs/board-format.md), [`docs/csv-import.md`](docs/csv-import.md): board files and CSV import
 - [Macpardy docs](https://github.com/liljimmyk99/Macpardy/tree/master/docs): the reference
   behaviour until Openpardy's own docs are written

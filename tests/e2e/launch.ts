@@ -17,10 +17,16 @@ export function freshUserData(settings: Record<string, unknown> = {}): string {
   return folder
 }
 
-/** Launches the built app against `userData`. */
-export function launchApp(userData: string = freshUserData()): Promise<ElectronApplication> {
+/**
+ * Launches the built app against `userData`. `osKeystore` lets `safeStorage` use the real
+ * keystore instead of the fixed key Playwright's loader forces on Linux (see osKeystore.cjs).
+ */
+export function launchApp(
+  userData: string = freshUserData(),
+  { osKeystore = false }: { readonly osKeystore?: boolean } = {},
+): Promise<ElectronApplication> {
   return electron.launch({
-    args: ['.'],
+    args: [...(osKeystore ? ['-r', path.join(__dirname, 'osKeystore.cjs')] : []), '.'],
     env: { ...process.env, OPENPARDY_USER_DATA: userData },
   })
 }

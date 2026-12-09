@@ -112,12 +112,65 @@ export function clampPort(value: number): number {
   return clamp(value, PORT_RANGE.min, PORT_RANGE.max)
 }
 
+/** A usable self-hosted server address, as `parseExternalServerURL` reads it. */
+export interface ExternalServerAddress {
+  /** The base URL with no trailing slash: `https://buzz.example.org/sub`. */
+  readonly url: string
+  /** The host name, lowercased (`::1` for `[::1]`), for logs and messages. */
+  readonly host: string
+}
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1'])
+
+/**
+ * The server address the host typed, or undefined if it isn't usable (Macpardy
+ * `AppSettings.externalServerURL(from:)`). The host token must only travel encrypted, so
+ * `https://` (or `wss://`) is required; plain `http://` (or `ws://`) is accepted for loopback
+ * only, to try a server on the same computer. A bare host name gets `https://`. User info, a
+ * query or a fragment make it unusable; the path is kept without trailing slashes.
+ */
+export function parseExternalServerURL(text: string): ExternalServerAddress | undefined {
+  let trimmed = text.trim()
+  if (trimmed === '' || /\s/.test(trimmed)) return undefined
+  if (!trimmed.includes('://')) trimmed = `https://${trimmed}`
+  const match = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]*)([^?#]*)$/i.exec(trimmed)
+  if (match === null) return undefined
+  const [, rawScheme = '', authority = '', rawPath = ''] = match
+  if (authority.includes('@')) return undefined
+  const hostPort = /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::(\d{1,5}))?$/i.exec(authority)
+  if (hostPort === null) return undefined
+  const [, rawHost = '', port] = hostPort
+  if (port !== undefined && (Number(port) < 1 || Number(port) > 65535)) return undefined
+  const hostText = rawHost.toLowerCase()
+  const host = hostText.startsWith('[') ? hostText.slice(1, -1) : hostText
+  if (host === '' || host.startsWith('.') || host.startsWith('-')) return undefined
+  const isLoopback = LOOPBACK_HOSTS.has(host) || host.endsWith('.localhost')
+  let scheme: 'https' | 'http'
+  switch (rawScheme.toLowerCase()) {
+    case 'https':
+    case 'wss':
+      scheme = 'https'
+      break
+    case 'http':
+    case 'ws':
+      if (!isLoopback) return undefined
+      scheme = 'http'
+      break
+    default:
+      return undefined
+  }
+  const path = rawPath.replace(/\/+$/, '')
+  return { url: `${scheme}://${hostText}${port === undefined ? '' : `:${port}`}${path}`, host }
+}
+
 /** The buzzer settings, read on every use (Macpardy `AppSettings` buzzer part). */
 export interface BuzzerSettings {
   enabled(): boolean
   port(): number
   serverMode(): BuzzerServerMode
   externalServerURLText(): string
+  /** The entered server address, if usable. */
+  externalServerAddress(): ExternalServerAddress | undefined
 }
 
 export function buzzerSettings(read: SettingsReader): BuzzerSettings {
@@ -137,6 +190,10 @@ export function buzzerSettings(read: SettingsReader): BuzzerSettings {
     externalServerURLText: () => {
       const stored = read(SettingsKey.externalServerURL)
       return typeof stored === 'string' ? stored : ''
+    },
+    externalServerAddress: () => {
+      const stored = read(SettingsKey.externalServerURL)
+      return typeof stored === 'string' ? parseExternalServerURL(stored) : undefined
     },
   }
 }

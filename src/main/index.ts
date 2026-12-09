@@ -1,20 +1,25 @@
 import { randomInt } from 'node:crypto'
-import { app, clipboard, powerSaveBlocker, session } from 'electron'
+import { app, clipboard, powerSaveBlocker, safeStorage, session } from 'electron'
 import { SettingsKey } from '../core/settings/appSettings'
 import { bundledGameBoards, listBundledGames } from './boards/BundledGames'
 import { electronOsRecents } from './boards/electronRecents'
 import { fileRecentsStorage, RecentBoards } from './boards/RecentBoards'
 import { bundledGamesDirectory, buzzerPagePath } from './boards/resourcePaths'
 import { BuzzerState } from './buzzer/BuzzerState'
+import type { BuzzerBackend } from './buzzer/BuzzerBackend'
 import { EmbeddedBackend } from './buzzer/EmbeddedBackend'
+import { WsHostSocket } from './buzzer/HostSocket'
 import { currentAddresses } from './buzzer/LocalNetworkInterfaces'
 import { qrDataUrl } from './buzzer/qr'
+import { RemoteBackend } from './buzzer/RemoteBackend'
 import { GameHost } from './game/GameHost'
 import { t } from './i18n'
 import { registerIpc } from './ipc/registerIpc'
 import { AppLogger, setLogSink, stdoutSink } from './logging/AppLogger'
+import { isKeystoreBacked, SafeStorageHostTokenStore } from './persistence/HostTokenStore'
 import { SaveStore } from './persistence/SaveStore'
 import { SettingsStore } from './persistence/SettingsStore'
+import { SettingsHost } from './settings/SettingsHost'
 import { systemClock } from './util/systemClock'
 import { systemScheduler } from './util/systemScheduler'
 import { uuid } from './util/uuid'
@@ -43,25 +48,51 @@ async function launch(): Promise<void> {
   const builtInGames = () => listBundledGames(gamesDirectory, loadDeps)
   const buzzerSettings = settings.buzzerSettings()
   const pagePath = buzzerPagePath()
+  const tokenStore = await SafeStorageHostTokenStore.open({
+    baseDirectory: userData,
+    cipher: {
+      // Linux without a keyring falls back to a fixed key: not real encryption, so refuse it.
+      isAvailable: async () =>
+        (await safeStorage.isAsyncEncryptionAvailable()) &&
+        isKeystoreBacked(process.platform, await safeStorage.encryptStringAsync('probe')),
+      encrypt: (text) => safeStorage.encryptStringAsync(text),
+      decrypt: async (data) => {
+        const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(data)
+        return { text: result, shouldReEncrypt }
+      },
+    },
+  })
+  const settingsHost = new SettingsHost({ settings, tokenStore, log: AppLogger.control })
 
-  // The built-in server. The self-hosted backend joins the factory with the Buzzers settings pane.
+  // Built-in or self-hosted, read from Settings every time the buzzers start.
+  const createBackend = (): BuzzerBackend =>
+    buzzerSettings.serverMode() === 'external'
+      ? new RemoteBackend({
+          address: () => buzzerSettings.externalServerAddress(),
+          tokenStore,
+          socketFactory: (url) => new WsHostSocket(url),
+          clock: systemClock,
+          scheduler: systemScheduler,
+          clientName: `Openpardy/${app.getVersion()}`,
+        })
+      : new EmbeddedBackend({
+          port: () => buzzerSettings.port(),
+          pagePath,
+          addresses: currentAddresses,
+          clock: systemClock,
+          scheduler: systemScheduler,
+          randomInt: (maxExclusive) => randomInt(maxExclusive),
+          // Phones lose their buzzer if the computer sleeps mid-game.
+          keepAwake: () => {
+            const id = powerSaveBlocker.start('prevent-app-suspension')
+            return () => {
+              powerSaveBlocker.stop(id)
+            }
+          },
+        })
+
   const buzzer = new BuzzerState({
-    createBackend: () =>
-      new EmbeddedBackend({
-        port: () => buzzerSettings.port(),
-        pagePath,
-        addresses: currentAddresses,
-        clock: systemClock,
-        scheduler: systemScheduler,
-        randomInt: (maxExclusive) => randomInt(maxExclusive),
-        // Phones lose their buzzer if the computer sleeps mid-game.
-        keepAwake: () => {
-          const id = powerSaveBlocker.start('prevent-app-suspension')
-          return () => {
-            powerSaveBlocker.stop(id)
-          }
-        },
-      }),
+    createBackend,
     enabled: () => buzzerSettings.enabled(),
     qrCode: qrDataUrl,
   })
@@ -115,7 +146,7 @@ async function launch(): Promise<void> {
     })
   })
 
-  registerIpc({ host, windows, recents, builtInGames, loadDeps })
+  registerIpc({ host, settingsHost, windows, recents, builtInGames, loadDeps })
   await host.start()
   windows.show('control')
 }

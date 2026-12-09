@@ -4,7 +4,7 @@
  */
 import { z } from 'zod'
 import { LOG_LEVELS, type LogCategory } from '../../core/logging/logEntry'
-import type { AppIntent, RendererLogEntry } from '../../shared/ipc'
+import type { AppIntent, RendererLogEntry, SettingsIntent } from '../../shared/ipc'
 
 const id = z.string().min(1).max(128)
 const amount = z.number().int().min(-1_000_000_000).max(1_000_000_000)
@@ -69,6 +69,21 @@ const intentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('buzzerRestart') }),
   z.object({ type: z.literal('setBuzzersEnabled'), enabled: z.boolean() }),
 ])
+
+const settingsIntentSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('setBuzzersEnabled'), enabled: z.boolean() }),
+  z.object({ type: z.literal('setBuzzerPort'), port: z.number().int().min(0).max(1_000_000) }),
+  z.object({ type: z.literal('setBuzzerServerMode'), mode: z.enum(['builtIn', 'external']) }),
+  z.object({ type: z.literal('setExternalServerURL'), url: z.string().max(2048) }),
+  z.object({ type: z.literal('setHostToken'), token: z.string().min(1).max(4096) }),
+  z.object({ type: z.literal('removeHostToken') }),
+])
+
+/** The settings intent, or undefined when the payload isn't one. */
+export function parseSettingsIntent(payload: unknown): SettingsIntent | undefined {
+  const result = settingsIntentSchema.safeParse(payload)
+  return result.success ? result.data : undefined
+}
 
 /** The intent, or undefined when the payload isn't one. */
 export function parseIntent(payload: unknown): AppIntent | undefined {
