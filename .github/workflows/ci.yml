@@ -175,6 +175,18 @@ jobs:
             PROBE_MODE=userData xvfb-run -a $E /tmp/probe/main.js || true
             PROBE_MODE=debug xvfb-run -a $E --inspect=0 --remote-debugging-port=0 /tmp/probe/main.js || true
             PROBE_MODE=app-dir xvfb-run -a $E /tmp/probe/main.js . || true
+            # TEMP: the real app without Playwright (logs go to stdout).
+            UD=$(mktemp -d); echo "{\"settings.buzzers.enabled\": false}" > $UD/settings.json
+            OPENPARDY_USER_DATA=$UD timeout 8 xvfb-run -a $E . 2>&1 | grep -iE "token|keystore|launched" || true
+            # TEMP: the probe through Playwright.
+            cat > /tmp/probe/pw.mjs <<'"'"'JS'"'"'
+            import { _electron } from "@playwright/test"
+            const app = await _electron.launch({ args: ["/tmp/probe/main.js"], env: { ...process.env, PROBE_MODE: "playwright" } })
+            app.process().stdout.on("data", (d) => process.stdout.write(d))
+            await new Promise((r) => app.process().once("exit", r))
+          JS
+            cp /tmp/probe/pw.mjs ./probe-pw.mjs && timeout 30 xvfb-run -a node ./probe-pw.mjs || true
+            rm -f ./probe-pw.mjs
             xvfb-run -a pnpm exec playwright test tests/e2e/externalServer.spec.ts
           '
 
