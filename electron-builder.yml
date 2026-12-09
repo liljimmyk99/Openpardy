@@ -19,6 +19,11 @@ extraResources:
     to: games
     filter:
       - '*.json'
+  # The phone page, served by main/buzzer/BuzzerHttpServer.ts from process.resourcesPath/buzzer.
+  - from: resources/buzzer
+    to: buzzer
+    filter:
+      - buzzer.html
 fileAssociations:
   - ext: openpardy
     name: Openpardy Board

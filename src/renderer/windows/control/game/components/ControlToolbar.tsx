@@ -5,14 +5,23 @@ import { LoggedButton } from '../../../../components/shared/logging/LoggedButton
 import { isMac, send } from '../../../../hooks/useApp'
 import { t } from '../../../../i18n/t'
 import { navSubtitle, navTitle } from '../controlView.helpers'
+import { BuzzerStatusButton } from './buzzerStatus/BuzzerStatusButton'
 import styles from './ControlToolbar.module.css'
 
 /**
  * The Control window's toolbar (Macpardy `ControlToolbar`): Return to Board on a clue, the round
- * title and progress, Show Display, and Final / Next Round on the board. The Buzzers button
- * (#5), Sound menu (#7) and Shortcuts window (#8) join it later.
+ * title and progress, the Buzzers button, Show Display, and Final / Next Round on the board. The
+ * Sound menu (#7) and Shortcuts window (#8) join it later.
  */
-export function ControlToolbar({ view }: { readonly view: AppView }) {
+export function ControlToolbar({
+  view,
+  buzzersOpen,
+  onBuzzersOpenChange,
+}: {
+  readonly view: AppView
+  readonly buzzersOpen: boolean
+  readonly onBuzzersOpenChange: (open: boolean) => void
+}) {
   const { game: state, availability } = view
   return (
     <header className={styles['toolbar']}>
@@ -35,6 +44,9 @@ export function ControlToolbar({ view }: { readonly view: AppView }) {
         </div>
       </div>
       <div className={styles['trailing']}>
+        {availability.canOpenBuzzers && (
+          <BuzzerStatusButton view={view} isOpen={buzzersOpen} onOpenChange={onBuzzersOpenChange} />
+        )}
         <LoggedButton
           location="Control › Toolbar › Show display"
           className={buttons['button']}

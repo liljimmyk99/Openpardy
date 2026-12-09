@@ -54,4 +54,14 @@ describe('SettingsStore', () => {
     expect(store.get('a')).toBeUndefined()
     expect(store.get('c')).toBe(2)
   })
+
+  it('tells listeners which key changed, once per change', async () => {
+    const store = await SettingsStore.open({ baseDirectory: directory })
+    const keys: string[] = []
+    store.onChange((key) => keys.push(key))
+    await store.set(SettingsKey.buzzersEnabled, false)
+    await store.set(SettingsKey.buzzersEnabled, false)
+    expect(keys).toEqual([SettingsKey.buzzersEnabled])
+    expect(store.buzzerSettings().enabled()).toBe(false)
+  })
 })

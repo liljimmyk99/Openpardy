@@ -95,7 +95,9 @@
 
 .cardFooter {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
   margin-top: auto;
 }
 
@@ -163,4 +165,74 @@
   font: var(--font-callout);
   font-size: 13px;
   line-height: 1.4;
+}
+
+.joinInfo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+}
+
+.joinCode {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.joinCaption {
+  color: var(--color-muted-text);
+  font: var(--font-caption);
+  font-weight: 700;
+}
+
+.joinPin {
+  color: var(--color-gold);
+  font: 800 40px var(--font-family-mono);
+  letter-spacing: 8px;
+}
+
+.joinLink {
+  overflow: hidden;
+  max-width: 260px;
+  font: var(--font-callout);
+  font-family: var(--font-family-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.androidTip {
+  color: var(--color-muted-text);
+  font: var(--font-caption);
+}
+
+.joinError {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-wrong);
+  font: var(--font-callout);
+}
+
+.phone-connected,
+.phone-disconnected,
+.phone-waiting {
+  margin-right: auto;
+  font: var(--font-caption);
+}
+
+.phone-connected {
+  color: var(--color-connected);
+}
+
+.phone-disconnected {
+  color: var(--color-disconnected);
+}
+
+.phone-waiting {
+  color: var(--color-muted-text);
 }

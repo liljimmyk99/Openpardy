@@ -1,9 +1,14 @@
-import { app, session } from 'electron'
+import { randomInt } from 'node:crypto'
+import { app, clipboard, powerSaveBlocker, session } from 'electron'
 import { SettingsKey } from '../core/settings/appSettings'
 import { bundledGameBoards, listBundledGames } from './boards/BundledGames'
 import { electronOsRecents } from './boards/electronRecents'
 import { fileRecentsStorage, RecentBoards } from './boards/RecentBoards'
-import { bundledGamesDirectory } from './boards/resourcePaths'
+import { bundledGamesDirectory, buzzerPagePath } from './boards/resourcePaths'
+import { BuzzerState } from './buzzer/BuzzerState'
+import { EmbeddedBackend } from './buzzer/EmbeddedBackend'
+import { currentAddresses } from './buzzer/LocalNetworkInterfaces'
+import { qrDataUrl } from './buzzer/qr'
 import { GameHost } from './game/GameHost'
 import { t } from './i18n'
 import { registerIpc } from './ipc/registerIpc'
@@ -36,6 +41,30 @@ async function launch(): Promise<void> {
   const loadDeps = { t, newId: uuid }
   const gamesDirectory = bundledGamesDirectory()
   const builtInGames = () => listBundledGames(gamesDirectory, loadDeps)
+  const buzzerSettings = settings.buzzerSettings()
+  const pagePath = buzzerPagePath()
+
+  // The built-in server. The self-hosted backend joins the factory with the Buzzers settings pane.
+  const buzzer = new BuzzerState({
+    createBackend: () =>
+      new EmbeddedBackend({
+        port: () => buzzerSettings.port(),
+        pagePath,
+        addresses: currentAddresses,
+        clock: systemClock,
+        scheduler: systemScheduler,
+        randomInt: (maxExclusive) => randomInt(maxExclusive),
+        // Phones lose their buzzer if the computer sleeps mid-game.
+        keepAwake: () => {
+          const id = powerSaveBlocker.start('prevent-app-suspension')
+          return () => {
+            powerSaveBlocker.stop(id)
+          }
+        },
+      }),
+    enabled: () => buzzerSettings.enabled(),
+    qrCode: qrDataUrl,
+  })
 
   const host = new GameHost({
     clock: systemClock,
@@ -62,6 +91,28 @@ async function launch(): Promise<void> {
         void settings.set(SettingsKey.walkthroughSeen, true)
       },
     },
+    buzzer,
+    buzzersEnabled: () => buzzerSettings.enabled(),
+    setBuzzersEnabled: (enabled) => settings.set(SettingsKey.buzzersEnabled, enabled),
+    copyText: (text) => {
+      clipboard.writeText(text).catch((error: unknown) => {
+        AppLogger.buzzer.warning(`Couldn't copy the join link: ${String(error)}`)
+      })
+    },
+  })
+  settings.onChange((key) => {
+    if (key === SettingsKey.buzzersEnabled) void host.buzzersEnabledChanged()
+  })
+
+  // Tell phones the game ended before quitting, so they don't wait for a host that's gone.
+  let shutDown = false
+  app.on('before-quit', (event) => {
+    if (shutDown) return
+    event.preventDefault()
+    shutDown = true
+    void host.shutdown().finally(() => {
+      app.quit()
+    })
   })
 
   registerIpc({ host, windows, recents, builtInGames, loadDeps })

@@ -43,3 +43,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.waiting {
+  margin: 0;
+  color: var(--color-muted-text);
+  font: var(--font-title1);
+}

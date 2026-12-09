@@ -1,22 +1,28 @@
 import { TEAM_COLOR_OPTIONS, type Team } from '../../../../../../core/model/team'
 import { TEAM_NAME_MAX_LENGTH } from '../../../../../../core/settings/appSettings'
 import type { TranslationKey } from '../../../../../../core/i18n/translator'
+import type { BuzzerView } from '../../../../../../shared/ipc'
 import buttons from '../../../../../components/shared/buttons.module.css'
 import { LoggedButton } from '../../../../../components/shared/logging/LoggedButton'
 import { send } from '../../../../../hooks/useApp'
 import { t } from '../../../../../i18n/t'
 import { useLogCommit } from '../../../../../logging/hooks'
 import { teamColor } from '../../../../../theme/teamColors'
+import { phoneStatus } from '../../components/buzzerStatus/buzzerStatus.helpers'
 import styles from './SetupPhase.module.css'
 
-/** One team's name, color and Remove (Macpardy `TeamSetupCard`). */
+/** One team's name, color, phone and Remove (Macpardy `TeamSetupCard`). */
 export function TeamSetupCard({
   team,
   canRemove,
+  buzzer,
 }: {
   readonly team: Team
   readonly canRemove: boolean
+  /** Undefined when buzzers are off. */
+  readonly buzzer?: BuzzerView | undefined
 }) {
+  const phone = buzzer === undefined ? undefined : phoneStatus(team.id, buzzer)
   const logCommit = useLogCommit(`Control › Setup › ${team.name} › Name`)
   const commit = (value: string) => {
     if (value === team.name) return
@@ -67,6 +73,27 @@ export function TeamSetupCard({
         </div>
       </div>
       <div className={styles['cardFooter']}>
+        {phone !== undefined && (
+          <span className={styles[`phone-${phone}`]}>
+            {phone === 'connected'
+              ? `📱 ${t('control.buzzer.team.connected')}`
+              : phone === 'disconnected'
+                ? `📵 ${t('control.team.disconnected')}`
+                : t('control.buzzer.team.waiting')}
+          </span>
+        )}
+        {phone === 'connected' && (
+          <LoggedButton
+            location={`Control › Setup › ${team.name} › Remove phone`}
+            className={`${buttons['button']} ${buttons['borderless']}`}
+            title={t('control.team.remove_phone.help')}
+            onClick={() => {
+              send({ type: 'buzzerRemovePhone', teamId: team.id })
+            }}
+          >
+            {t('control.team.remove_phone')}
+          </LoggedButton>
+        )}
         {canRemove && (
           <LoggedButton
             location={`Control › Setup › ${team.name} › Remove`}

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { AppView } from '../../../../shared/ipc'
 import { send } from '../../../hooks/useApp'
 import { useShortcuts } from '../../../hooks/useShortcuts'
@@ -17,6 +18,9 @@ export function ControlView({ view }: { readonly view: AppView }) {
   const { game: state, availability } = view
   const mode = teamStripMode(state)
   const when = (enabled: boolean, action: () => void) => (enabled ? action : undefined)
+  const [buzzersOpenRequested, setBuzzersOpen] = useState(false)
+  // The popover goes away with the Buzzers button when buzzers are turned off.
+  const buzzersOpen = buzzersOpenRequested && availability.canOpenBuzzers
 
   useShortcuts({
     returnToBoard: when(availability.canReturnToBoard, () => {
@@ -46,6 +50,12 @@ export function ControlView({ view }: { readonly view: AppView }) {
     showDisplay: () => {
       send({ type: 'showDisplay' })
     },
+    buzzers: when(availability.canOpenBuzzers, () => {
+      setBuzzersOpen(!buzzersOpen)
+    }),
+    joinScreen: when(availability.canShowJoinScreen, () => {
+      send({ type: 'buzzerSetJoinScreen', visible: !view.buzzer.isJoinScreenOnDisplay })
+    }),
     undo: when(state.canUndoScore, () => {
       send({ type: 'undoScore' })
     }),
@@ -56,11 +66,11 @@ export function ControlView({ view }: { readonly view: AppView }) {
 
   return (
     <div className={styles['root']} data-phase={state.phase}>
-      <ControlToolbar view={view} />
+      <ControlToolbar view={view} buzzersOpen={buzzersOpen} onBuzzersOpenChange={setBuzzersOpen} />
       <div className={styles['content']}>
         <PhaseContent view={view} />
       </div>
-      {mode !== undefined && <TeamScoreStrip state={state} mode={mode} />}
+      {mode !== undefined && <TeamScoreStrip state={state} mode={mode} buzzer={view.buzzer} />}
     </div>
   )
 }
@@ -70,18 +80,33 @@ function PhaseContent({ view }: { readonly view: AppView }) {
   const state = view.game
   switch (state.phase) {
     case 'setup':
-      return <SetupPhase state={state} />
+      return (
+        <SetupPhase
+          state={state}
+          buzzer={view.availability.canOpenBuzzers ? view.buzzer : undefined}
+        />
+      )
     case 'board':
       return <BoardPhase state={state} />
     case 'question':
     case 'answer':
-      return <QuestionPhase state={state} />
+      return (
+        <QuestionPhase
+          state={state}
+          buzzer={view.availability.canOpenBuzzers ? view.buzzer : undefined}
+        />
+      )
     case 'dailyDouble':
       return <DailyDoublePhase state={state} />
     case 'finalOpenpardyCategory':
       return <FinalCategoryPhase state={state} />
     case 'finalOpenpardyQuestion':
     case 'finalOpenpardyAnswer':
-      return <FinalPhase state={state} />
+      return (
+        <FinalPhase
+          state={state}
+          buzzer={view.availability.canOpenBuzzers ? view.buzzer : undefined}
+        />
+      )
   }
 }

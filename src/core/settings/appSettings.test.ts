@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest'
 import { TEAM_MAX_COUNT } from '../model/team'
 import {
+  buzzerSettings,
+  clampPort,
   clampQuestionTimerSeconds,
   clampResponseSeconds,
   gameSettings,
@@ -69,5 +71,40 @@ describe('AppSettingsTests (game)', () => {
     expect(settings.questionTimerSeconds()).toBe(15)
     expect(settings.responseSeconds()).toBe(5)
     expect(settings.customTeamName(0)).toBeUndefined()
+  })
+})
+
+describe('AppSettingsTests (buzzers)', () => {
+  const buzzersWith = (values: Record<string, unknown>) => {
+    const stored = new Map(Object.entries(values))
+    return buzzerSettings((key) => stored.get(key))
+  }
+
+  it('defaults to port 8472, built-in server, buzzers on', () => {
+    const settings = buzzersWith({})
+    expect(settings.port()).toBe(8472)
+    expect(settings.serverMode()).toBe('builtIn')
+    expect(settings.enabled()).toBe(true)
+    expect(settings.externalServerURLText()).toBe('')
+  })
+
+  it('clamps the port to the unprivileged range', () => {
+    expect(clampPort(80)).toBe(1024)
+    expect(clampPort(70000)).toBe(65535)
+    expect(buzzersWith({ [SettingsKey.buzzerPort]: 9000 }).port()).toBe(9000)
+    expect(buzzersWith({ [SettingsKey.buzzerPort]: 80 }).port()).toBe(1024)
+    expect(buzzersWith({ [SettingsKey.buzzerPort]: 'x' }).port()).toBe(8472)
+  })
+
+  it('defaults buzzers on and lets them be turned off', () => {
+    expect(buzzersWith({ [SettingsKey.buzzersEnabled]: false }).enabled()).toBe(false)
+    expect(buzzersWith({ [SettingsKey.buzzersEnabled]: 'no' }).enabled()).toBe(true)
+  })
+
+  it('reads the server mode and falls back to built-in', () => {
+    expect(buzzersWith({ [SettingsKey.buzzerServerMode]: 'external' }).serverMode()).toBe(
+      'external',
+    )
+    expect(buzzersWith({ [SettingsKey.buzzerServerMode]: 'nonsense' }).serverMode()).toBe('builtIn')
   })
 })

@@ -1,4 +1,7 @@
 import type { GameStoreState } from '../../../../../../core/game/gameStore'
+import type { BuzzerView } from '../../../../../../shared/ipc'
+import { ResponseTimerDots } from '../../../../../components/shared/buzzers/ResponseTimerDots'
+import { useResponseCountdown } from '../../../../../components/shared/buzzers/useResponseCountdown'
 import { formatShortcut } from '../../../../../../core/shortcuts/formatter'
 import buttons from '../../../../../components/shared/buttons.module.css'
 import { LoggedButton } from '../../../../../components/shared/logging/LoggedButton'
@@ -11,9 +14,17 @@ import styles from './QuestionPhase.module.css'
 
 /**
  * A clue on the host's screen (Macpardy `QuestionControlView`): the clue, the correct response
- * for the host only, Reveal Answer, and the timer. Scoring is in the strip below.
+ * for the host only, Reveal Answer, and the timer. Scoring is in the strip below. With phones,
+ * a card shows who buzzed first and their response time.
  */
-export function QuestionPhase({ state }: { readonly state: GameStoreState }) {
+export function QuestionPhase({
+  state,
+  buzzer,
+}: {
+  readonly state: GameStoreState
+  /** Undefined when buzzers are off. */
+  readonly buzzer?: BuzzerView | undefined
+}) {
   const question = state.currentQuestion
   const isRevealed = state.phase === 'answer'
   const dailyDoubleTeam =
@@ -69,8 +80,52 @@ export function QuestionPhase({ state }: { readonly state: GameStoreState }) {
             </span>
           </section>
         )}
+        {dailyDoubleTeam === undefined && buzzer !== undefined && buzzer.connectedCount > 0 && (
+          <BuzzCard state={state} buzzer={buzzer} />
+        )}
         <TimerControls timer={state.timer} />
       </aside>
     </div>
+  )
+}
+
+/** Who buzzed first, with their response time; or "Waiting for a buzz…". */
+function BuzzCard({
+  state,
+  buzzer,
+}: {
+  readonly state: GameStoreState
+  readonly buzzer: BuzzerView
+}) {
+  const countdown = useResponseCountdown(state)
+  const team = state.game.teams.find((candidate) => candidate.id === buzzer.firstBuzzTeamId)
+  if (team === undefined) {
+    return <p className={styles['waiting']}>{t('control.question.waiting_for_buzz')}</p>
+  }
+  const color = teamColor(team.color)
+  return (
+    <section
+      className={`${game['groupBox']} ${styles['buzzCard']}`}
+      style={{ borderLeftColor: color }}
+    >
+      <span className={styles['caption']}>{t('control.question.buzzed_first_caption')}</span>
+      <strong className={styles['buzzTeam']}>{team.name}</strong>
+      {countdown !== undefined && countdown.teamId === team.id && (
+        <div className={styles['responseRow']}>
+          <ResponseTimerDots
+            lit={countdown.secondsLeft}
+            total={countdown.totalSeconds}
+            dotSize={10}
+          />
+          {countdown.secondsLeft <= 0 ? (
+            <span className={styles['timeUp']}>{t('control.question.response_time_up')}</span>
+          ) : (
+            <span className={styles['secondsLeft']}>
+              {t('control.question.response_seconds_left', [countdown.secondsLeft])}
+            </span>
+          )}
+        </div>
+      )}
+    </section>
   )
 }

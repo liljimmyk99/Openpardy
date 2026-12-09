@@ -40,6 +40,30 @@ export interface SavedGameSummary {
 }
 
 /** Everything a window draws. Question pictures are sent without their bytes. */
+/** The phone buzzers, as the Control and Display windows render them (main's `BuzzerState`). */
+export interface BuzzerView {
+  readonly isRunning: boolean
+  /** A self-hosted server dropped and the app is reconnecting; the PIN stays valid. */
+  readonly isReconnecting: boolean
+  /** The Game PIN, shown on screen. Empty while not running. Never logged. */
+  readonly joinCode: string
+  /** The full join link with `?code=`, for the QR code and Copy. */
+  readonly joinUrl?: string
+  /** The page address without the code, shown next to the PIN. */
+  readonly baseUrl?: string
+  /** The join link as a PNG data URL. */
+  readonly qrDataUrl?: string
+  /** Why the server isn't running, already translated. */
+  readonly startError?: string
+  /** Phones that joined with the PIN. */
+  readonly connectedCount: number
+  readonly claimedTeamIds: readonly string[]
+  /** Teams that had a phone this session and lost it. */
+  readonly disconnectedTeamIds: readonly string[]
+  readonly firstBuzzTeamId?: string
+  readonly isJoinScreenOnDisplay: boolean
+}
+
 export interface AppView {
   /** True from picking a board until Complete Game (Macpardy `hasSelectedGame`). */
   readonly hasSelectedGame: boolean
@@ -48,6 +72,7 @@ export interface AppView {
   /** Only while no game is selected. */
   readonly savedGame: SavedGameSummary | undefined
   readonly walkthroughPresented: boolean
+  readonly buzzer: BuzzerView
 }
 
 export interface BuiltInGameItem {
@@ -120,6 +145,13 @@ export type AppIntent =
   | { readonly type: 'clearFinalWager'; readonly teamId: string }
   | { readonly type: 'revealFinalOpenpardyQuestion' }
   | { readonly type: 'revealFinalAnswer'; readonly teamId: string | null }
+  // Buzzers
+  | { readonly type: 'buzzerRemovePhone'; readonly teamId: string }
+  | { readonly type: 'buzzerSetJoinScreen'; readonly visible: boolean }
+  | { readonly type: 'buzzerCopyJoinLink' }
+  | { readonly type: 'buzzerRestart' }
+  // Settings
+  | { readonly type: 'setBuzzersEnabled'; readonly enabled: boolean }
 
 export type AppIntentType = AppIntent['type']
 

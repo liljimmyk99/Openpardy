@@ -378,7 +378,7 @@ Nested private types move with their parent unless listed.
 | `Buzzer/RemoteBuzzerBackend` | `main/buzzer/RemoteBackend.ts` (reconnect with backoff inside the grace period) |
 | `Buzzer/HostSocket`, `URLSessionHostSocket`, `BuzzerHostLimits` | `main/buzzer/HostSocket.ts` (`ws` client; fake in tests) |
 | `Buzzer/HostTokenStore` (Keychain / in-memory) | `main/persistence/HostTokenStore.ts` (`safeStorage` / in-memory) |
-| `Buzzer/AppBuzzerLogger` | `main/buzzer/appBuzzerLogger.ts` (core `BuzzerLogging` → `AppLogger.buzzer`) |
+| `Buzzer/AppBuzzerLogger` | not needed: the room logs straight to `AppLogger.buzzer` through the core `Logger` |
 | `Buzzer/QRCodeGenerator` | `main/buzzer/qr.ts` |
 | `Buzzer/LocalNetworkInterfaces` (+ `Address`) | `main/buzzer/LocalNetworkInterfaces.ts` (preference rule extracted to `core/buzzer/preferredAddress.ts`) |
 | `Buzzer/NetworkPathSummary` | `main/buzzer/NetworkWatcher.ts` |
@@ -387,7 +387,7 @@ Nested private types move with their parent unless listed.
 
 | Swift | Openpardy |
 |---|---|
-| `BuzzerCore/Room/BuzzerRoom` (+ `PhoneSession`) | `core/buzzer/room/BuzzerRoom.ts` (serialized by a queue; events as an async iterator) |
+| `BuzzerCore/Room/BuzzerRoom` (+ `PhoneSession`) | `core/buzzer/room/BuzzerRoom.ts` (synchronous: Node runs one handler at a time, so no queue; events through `onEvent(listener)` instead of an `AsyncStream`) |
 | `Room/BuzzerConnection` | `core/buzzer/room/BuzzerConnection.ts` |
 | `Room/BuzzerScheduler`, `ScheduledWork`, `SystemBuzzerScheduler` | `core/util/scheduler.ts` (`Scheduler`, `testScheduler`) + `main/util/systemScheduler.ts` |
 | `Room/BuzzerRoomEvent` | `core/buzzer/room/BuzzerRoomEvent.ts` |
@@ -402,11 +402,12 @@ Nested private types move with their parent unless listed.
 | `DisconnectReason` | `core/buzzer/disconnectReason.ts` |
 | `WebSocketCloseCode` | `core/buzzer/closeCode.ts` |
 | `WebSocketFrameParser`, `WebSocketFrame` | not ported (`ws` does framing) |
+| (new) | `core/buzzer/preferredAddress.ts`: which local IPv4 the join link uses, with Windows and Linux adapter names |
 | `PhoneDisconnectReport` | `core/buzzer/phoneReport.ts` |
 | `UserAgentSummary` | `core/buzzer/userAgent.ts` |
 | `LogDuration` | `core/buzzer/logDuration.ts` |
 | `BuzzerConstants` | `core/buzzer/constants.ts` |
-| `Logging/BuzzerLogging` (`BuzzerLogLevel`, `BuzzerLogKind`, `NoBuzzerLogging`, …) | `core/buzzer/logging.ts` |
+| `Logging/BuzzerLogging` (`BuzzerLogLevel`, `BuzzerLogKind`, `NoBuzzerLogging`, …) | not ported: the room takes the core `Logger` (`core/logging/logger.ts`) with `team` / `remote` metadata; main passes `AppLogger.buzzer` |
 | `BuzzerHostProtocol` (`HostCommand`, `HostHello`, `HostEvent`, `RoomOpened`, `HostError`, `BuzzerHostConstants`, `HostWire`) | `core/buzzerHost/{commands,events,constants,wire}.ts` |
 | `BuzzerWebPage` + `buzzer.html` | `resources/buzzer/buzzer.html` (vendored, D5) |
 | `BuzzerHub`, `ServerConfiguration`, `ForwardedFor`, `SecureToken`, `StreamBuzzerLogger` | not ported (server stays Swift) |
@@ -610,6 +611,9 @@ kill-and-resume works; checklist sections 1, 3, 5 (non-buzzer rows) ticked.
 
 ### Phase 5: Phone buzzers (built-in server)
 
+> Tracked in issue #5, which also covers Phase 7: the built-in server landed first (this
+> phase), the self-hosted server and the Buzzers settings pane follow in a second PR.
+
 - Port `BuzzerCore` to `core/buzzer` with all its tests (room tests on `TestScheduler`).
 - `BuzzerHttpServer` (http + ws, `/`, `/index.html`, `/ws`), `WsPhoneConnection`,
   `EmbeddedBackend` (local IP choice, port from Settings, PIN, network watcher, power save
@@ -723,21 +727,21 @@ one is possible.
 - [ ] Off when the setting is off or the OS reduce-motion preference is on
 
 ### Phone buzzers (built-in)
-- [ ] Server starts when a game is selected (if enabled), stops on leaving, new PIN on resume; port setting (1024–65535) applied on next start; port-in-use error names the port
-- [ ] Join URL from the preferred local IPv4; QR, Game PIN, page address, Copy link with `?code=`
-- [ ] `buzzer.html` served unchanged; PIN screen, `?code=` auto-join, wrong PIN messages per `code`
-- [ ] Claims: one phone per team, `taken` / `invalidTeam` / `rateLimited`, device-id restore on rejoin, older connection replaced
-- [ ] Buzzing: armed only on normal clues, `tooEarly`, `unavailable` on DD, 75 ms tie → lowest score → random, lockout after wrong
-- [ ] Response timer broadcast and stop; phones count down themselves
-- [ ] Final wagers: `wagerInfo` limits, first submission locks, host edits, `wagerClosed`; max follows scores while open
-- [ ] Final answers: open while clue up and timer > 0, lock on expiry or reveal, reopen on add time/reset, trimmed, ≤ 200 chars, host-only until shown
-- [ ] Heartbeat 2 s / TTL 60 s / join TTL 5 s; `sessionEnded` on stop; `removed` by host keeps score
-- [ ] Rate limits: wrong PINs (5 / 60 s → 30 s), claims (10 / 10 s → 30 s), `uiEvent` (30 / 10 s)
-- [ ] Disconnect lines with team/IP, 4-char id, duration, reason; phone `diag` report line; network-change line
+- [x] Server starts when a game is selected (if enabled), stops on leaving, new PIN on resume; port setting (1024–65535) applied on next start; port-in-use error names the port
+- [x] Join URL from the preferred local IPv4; QR, Game PIN, page address, Copy link with `?code=`
+- [x] `buzzer.html` served unchanged; PIN screen, `?code=` auto-join, wrong PIN messages per `code`
+- [x] Claims: one phone per team, `taken` / `invalidTeam` / `rateLimited`, device-id restore on rejoin, older connection replaced
+- [x] Buzzing: armed only on normal clues, `tooEarly`, `unavailable` on DD, 75 ms tie → lowest score → random, lockout after wrong
+- [x] Response timer broadcast and stop; phones count down themselves
+- [x] Final wagers: `wagerInfo` limits, first submission locks, host edits, `wagerClosed`; max follows scores while open
+- [x] Final answers: open while clue up and timer > 0, lock on expiry or reveal, reopen on add time/reset, trimmed, ≤ 200 chars, host-only until shown
+- [x] Heartbeat 2 s / TTL 60 s / join TTL 5 s; `sessionEnded` on stop; `removed` by host keeps score
+- [x] Rate limits: wrong PINs (5 / 60 s → 30 s), claims (10 / 10 s → 30 s), `uiEvent` (30 / 10 s)
+- [x] Disconnect lines with team/IP, 4-char id, duration, reason; phone `diag` report line; network-change line
 - [ ] Join screen on Display (⌘J) after setup; cleared on phase change and server stop; Buzzers popover (⌘⇧B) with remove phone and View Logs
-- [ ] Disconnected teams flagged on Control and Display; orange dot when a phone stops responding
-- [ ] Buzzers off: no server, no PIN/QR, no Buzzers button or ⌘⇧B; toggling mid-game drops / restarts with new PIN
-- [ ] App keeps answering phones while in the background (no suspension / throttling)
+- [x] Disconnected teams flagged on Control and Display; orange dot when a phone stops responding
+- [x] Buzzers off: no server, no PIN/QR, no Buzzers button or ⌘⇧B; toggling mid-game drops / restarts with new PIN
+- [x] App keeps answering phones while in the background (no suspension / throttling)
 - [ ] Android Chrome `ERR_TOO_MANY_RETRIES` tip on both join panels
 
 ### External buzzer server

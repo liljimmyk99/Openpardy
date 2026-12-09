@@ -1,4 +1,5 @@
 import type { GameStoreState } from '../../../../../../core/game/gameStore'
+import type { BuzzerView } from '../../../../../../shared/ipc'
 import { formatShortcut } from '../../../../../../core/shortcuts/formatter'
 import buttons from '../../../../../components/shared/buttons.module.css'
 import { LoggedButton } from '../../../../../components/shared/logging/LoggedButton'
@@ -14,7 +15,14 @@ import styles from './FinalPhase.module.css'
  * host-only response, Reveal Answer, the timer, and each team's wager to score. Complete Game
  * ends the game once the answer is out.
  */
-export function FinalPhase({ state }: { readonly state: GameStoreState }) {
+export function FinalPhase({
+  state,
+  buzzer,
+}: {
+  readonly state: GameStoreState
+  /** Undefined when buzzers are off. */
+  readonly buzzer?: BuzzerView | undefined
+}) {
   const question = state.currentQuestion
   const isRevealed = state.phase === 'finalOpenpardyAnswer'
   return (
@@ -70,7 +78,7 @@ export function FinalPhase({ state }: { readonly state: GameStoreState }) {
         <TimerControls timer={state.timer} />
       </section>
       <aside className={styles['side']}>
-        <ScoreControls state={state} />
+        <ScoreControls state={state} buzzer={buzzer} />
       </aside>
     </div>
   )

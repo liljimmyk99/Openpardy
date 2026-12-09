@@ -9,3 +9,6 @@ pnpm-lock.yaml
 # Board files written by Macpardy: their exact bytes are the contract (PORTING.md §4.1).
 resources/games/
 tests/fixtures/
+
+# Vendored unchanged from Macpardy-Buzzer-Server (scripts/sync-buzzer-page.ts).
+resources/buzzer/

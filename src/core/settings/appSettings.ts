@@ -2,6 +2,7 @@
 // the game part of Macpardy's `AppSettings`). Every read is clamped so a bad stored value
 // can't reach the game. The store itself (`SettingsStore`) lives in main.
 
+import { DEFAULT_BUZZER_PORT } from '../buzzer/constants'
 import { prefixGraphemes } from '../text/graphemes'
 
 export const SettingsKey = {
@@ -11,6 +12,11 @@ export const SettingsKey = {
   teamNamePrefix: 'settings.game.teamName.',
   /** Set once the first-time walkthrough is finished or skipped. */
   walkthroughSeen: 'settings.general.walkthroughSeen',
+  buzzersEnabled: 'settings.buzzers.enabled',
+  buzzerPort: 'settings.buzzers.port',
+  buzzerServerMode: 'settings.buzzers.serverMode',
+  /** Stored as typed; parsed when the self-hosted server is used. */
+  externalServerURL: 'settings.buzzers.externalServerURL',
 } as const
 
 /** Reads a stored value by key; `undefined` when nothing is stored. */
@@ -90,3 +96,47 @@ export function gameSettings(read: SettingsReader): GameSettings {
 
 /** Settings with nothing stored: every default. */
 export const defaultGameSettings: GameSettings = gameSettings(() => undefined)
+
+// Buzzer server
+
+export const DEFAULT_BUZZERS_ENABLED = true
+/** Ports below 1024 need admin rights on macOS and Linux. */
+export const PORT_RANGE = { min: 1024, max: 65535 } as const
+export { DEFAULT_BUZZER_PORT }
+
+/** Where the buzzer server runs. The host token lives in the OS keystore, not here. */
+export type BuzzerServerMode = 'builtIn' | 'external'
+export const DEFAULT_BUZZER_SERVER_MODE: BuzzerServerMode = 'builtIn'
+
+export function clampPort(value: number): number {
+  return clamp(value, PORT_RANGE.min, PORT_RANGE.max)
+}
+
+/** The buzzer settings, read on every use (Macpardy `AppSettings` buzzer part). */
+export interface BuzzerSettings {
+  enabled(): boolean
+  port(): number
+  serverMode(): BuzzerServerMode
+  externalServerURLText(): string
+}
+
+export function buzzerSettings(read: SettingsReader): BuzzerSettings {
+  return {
+    enabled: () => {
+      const stored = read(SettingsKey.buzzersEnabled)
+      return typeof stored === 'boolean' ? stored : DEFAULT_BUZZERS_ENABLED
+    },
+    port: () => {
+      const stored = storedInteger(read(SettingsKey.buzzerPort))
+      return stored === undefined ? DEFAULT_BUZZER_PORT : clampPort(stored)
+    },
+    serverMode: () => {
+      const stored = read(SettingsKey.buzzerServerMode)
+      return stored === 'builtIn' || stored === 'external' ? stored : DEFAULT_BUZZER_SERVER_MODE
+    },
+    externalServerURLText: () => {
+      const stored = read(SettingsKey.externalServerURL)
+      return typeof stored === 'string' ? stored : ''
+    },
+  }
+}
