@@ -377,7 +377,8 @@ Nested private types move with their parent unless listed.
 | `Buzzer/DisconnectReason+Network` | `main/buzzer/disconnectReasonNode.ts` (Node `errno` codes → reason text) |
 | `Buzzer/RemoteBuzzerBackend` | `main/buzzer/RemoteBackend.ts` (reconnect with backoff inside the grace period) |
 | `Buzzer/HostSocket`, `URLSessionHostSocket`, `BuzzerHostLimits` | `main/buzzer/HostSocket.ts` (`ws` client; fake in tests) |
-| `Buzzer/HostTokenStore` (Keychain / in-memory) | `main/persistence/HostTokenStore.ts` (`safeStorage` / in-memory) |
+| `Buzzer/HostTokenStore` (Keychain / in-memory) | `main/persistence/HostTokenStore.ts` (async `safeStorage` / in-memory; refuses to save on Linux `basic_text`) |
+| `MacpardyApp` buzzer backend factory, settings bindings | `main/index.ts` (`createBackend` by `serverMode`) + `main/settings/SettingsHost.ts` (`SettingsView` / `SettingsIntent` over IPC) |
 | `Buzzer/AppBuzzerLogger` | not needed: the room logs straight to `AppLogger.buzzer` through the core `Logger` |
 | `Buzzer/QRCodeGenerator` | `main/buzzer/qr.ts` |
 | `Buzzer/LocalNetworkInterfaces` (+ `Address`) | `main/buzzer/LocalNetworkInterfaces.ts` (preference rule extracted to `core/buzzer/preferredAddress.ts`) |
@@ -491,7 +492,8 @@ below are under `renderer/windows/` unless they start with `components/`.
 | `Logs/LogsView` (+ `+Extension`, `LogRow`) | `logs/LogsWindow.tsx` + `components/LogRow.tsx` (virtualized list) |
 | `Logs/LogsView/Models/LogFilter` (+ `LogSource`) | `core/logging/logFilter.ts` |
 | `Settings/SettingsView` | `settings/SettingsWindow.tsx` (tabs) |
-| `SoundSettingsPane`, `GameSettingsPane` (+ `TeamNameField`), `BuzzerSettingsPane` | `settings/panes/` (+ a Display pane for animations) |
+| `SoundSettingsPane`, `GameSettingsPane` (+ `TeamNameField`) | `settings/panes/` (+ a Display pane for animations) |
+| `BuzzerSettingsPane` | `settings/buzzers/BuzzerSettingsPane.tsx` (#5) |
 | `Shortcuts/KeyboardShortcutsView` (+ `ShortcutRow`) | `shortcuts/ShortcutsWindow.tsx` + `components/ShortcutRow.tsx` |
 
 **Shared**
@@ -647,6 +649,11 @@ opens in Macpardy (after rename, D4) and vice versa.
 - CI job that runs the `ghcr.io/liljimmyk99/macpardy-buzzer-server` image and plays a game
   through it (reuse `scripts/smoke-test.mjs` logic for the phone side).
 
+Done in #5 (with Phase 5). The CI job builds the server image from its `0.1.0` tag instead of
+pulling it, because the GHCR package isn't public; `tests/e2e/externalServer.spec.ts` plays
+through it with a Playwright phone. The Settings window holds only the Buzzers pane; the other
+panes come with Phase 8.
+
 **Exit:** reconnect within grace keeps PIN and phones; expiry shows the error; token never in
 logs (asserted by a log-capture test).
 
@@ -745,11 +752,11 @@ one is possible.
 - [ ] Android Chrome `ERR_TOO_MANY_RETRIES` tip on both join panels
 
 ### External buzzer server
-- [ ] Settings: Built-in / External, URL validation (https/wss, http only for loopback, bare host gets https), token stored encrypted, never shown again
-- [ ] Opens a room, shows server PIN, join link from the entered URL
-- [ ] Drop → "Reconnecting to the buzzer server…" banner → resume with same PIN and phones, resync; expiry → error, can restart
-- [ ] Error codes mapped to messages (`badToken`, `rateLimited`, `unsupportedVersion`, `serverFull`, `roomNotFound`, unreachable)
-- [ ] Token never logged; only sent over `wss://` (or loopback `ws://`)
+- [x] Settings: Built-in / External, URL validation (https/wss, http only for loopback, bare host gets https), token stored encrypted, never shown again
+- [x] Opens a room, shows server PIN, join link from the entered URL
+- [x] Drop → "Reconnecting to the buzzer server…" banner → resume with same PIN and phones, resync; expiry → error, can restart
+- [x] Error codes mapped to messages (`badToken`, `rateLimited`, `unsupportedVersion`, `serverFull`, `roomNotFound`, unreachable)
+- [x] Token never logged; only sent over `wss://` (or loopback `ws://`)
 
 ### Saving and resuming
 - [ ] Auto-save after every action once past setup, debounced 300 ms, atomic write, images embedded

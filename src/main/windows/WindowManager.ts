@@ -1,6 +1,7 @@
 // The app's windows (Macpardy's scenes): Control, always open, and Display, opened with Show
 // Display (⌘D) and reused after that. Closing Control quits the app, as in Macpardy; closing
-// Display just closes it. The editor, logs, settings and shortcuts windows join in later issues.
+// Display just closes it. Settings opens with ⌘, (Ctrl+,) or from the Buzzers popover. The editor,
+// logs and shortcuts windows join in later issues.
 
 import { app, BrowserWindow, screen } from 'electron'
 import { t } from '../i18n'
@@ -8,7 +9,7 @@ import { AppLogger } from '../logging/AppLogger'
 import { loadRoute, preloadPath } from './loadRoute'
 import { secureWebPreferences } from './webPreferences'
 
-export type WindowKind = 'control' | 'display'
+export type WindowKind = 'control' | 'display' | 'settings'
 
 interface WindowSpec {
   readonly width: number
@@ -26,6 +27,13 @@ const SPECS: Record<WindowKind, WindowSpec> = {
     minWidth: 640,
     minHeight: 360,
     title: t('window.display.title'),
+  },
+  settings: {
+    width: 620,
+    height: 640,
+    minWidth: 480,
+    minHeight: 420,
+    title: t('window.settings.title'),
   },
 }
 

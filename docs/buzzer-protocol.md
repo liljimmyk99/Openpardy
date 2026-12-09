@@ -69,5 +69,31 @@ it), as in Macpardy.
 - The network is polled every 5 s instead of watched with `NWPathMonitor`.
 - The address rule above covers Windows and Linux adapter names.
 
+## Self-hosted server
+
+With **External server** chosen in Settings, the app runs no server of its own. It connects
+out to `wss://<entered address>/host` (`ws://` only for a server on the same computer) and
+speaks **host protocol v1** with
+[Macpardy-Buzzer-Server](https://github.com/liljimmyk99/Macpardy-Buzzer-Server), whose
+`BuzzerHostProtocol` module and Macpardy's
+[buzzer-protocol.md](https://github.com/liljimmyk99/Macpardy/blob/master/docs/buzzer-protocol.md#self-hosted-server)
+define the messages. Phones talk to that server exactly as they would to the built-in one.
+
+The port is `src/core/buzzerHost` (messages, constants) and `src/main/buzzer/RemoteBackend.ts`:
+
+- `hello` carries the host token, `version: 1`, `client: "Openpardy/<version>"` and, when
+  reconnecting, the resume token from `roomOpened`. Neither token is ever logged.
+- The app waits 10 s for `roomOpened`, answers every `ping` with `pong`, and treats 20 s
+  without any message as a dropped connection.
+- After a drop it retries with `hello` + resume token, waiting 1 s, then doubling to at most
+  5 s, until the room's grace period (30–60 s) runs out. A `roomOpened` with `resumed: false`
+  or a `roomNotFound` error ends the room at once.
+- Game changes are the same commands the built-in room takes (`updateTeams`, `updateScores`,
+  `setBuzzerMode`, …). Commands sent while disconnected are dropped; the app replays the whole
+  game state after taking the room back.
+- Host messages are capped at 1 MiB, as on the server.
+
+Setup and the host token: [self-hosting.md](self-hosting.md).
+
 Troubleshooting phones that can't connect or keep dropping:
 [troubleshooting.md](troubleshooting.md).

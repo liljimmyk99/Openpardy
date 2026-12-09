@@ -8,6 +8,8 @@ import type {
   BuiltInGameItem,
   PlayFileResult,
   RendererLogEntry,
+  SettingsIntent,
+  SettingsView,
   SoundCommand,
 } from './ipc'
 
@@ -30,6 +32,13 @@ export interface OpenpardyApi {
   }
   readonly sound: {
     onCommand(listener: (command: SoundCommand) => void): () => void
+  }
+  readonly settings: {
+    /** Calls `listener` with the current settings now and on every change. Returns unsubscribe. */
+    subscribe(listener: (view: SettingsView) => void): () => void
+    send(intent: SettingsIntent): void
+    /** Opens the Settings window, or brings it forward. */
+    open(): void
   }
   log(entry: RendererLogEntry): void
 }

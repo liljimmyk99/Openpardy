@@ -7,6 +7,7 @@ import {
   clampQuestionTimerSeconds,
   clampResponseSeconds,
   gameSettings,
+  parseExternalServerURL,
   SettingsKey,
   TEAM_COUNT_RANGE,
 } from './appSettings'
@@ -106,5 +107,37 @@ describe('AppSettingsTests (buzzers)', () => {
       'external',
     )
     expect(buzzersWith({ [SettingsKey.buzzerServerMode]: 'nonsense' }).serverMode()).toBe('builtIn')
+  })
+
+  // Port of AppSettingsTests.testExternalServerURLRequiresEncryptionExceptOnLoopback.
+  it('requires an encrypted server address except on loopback', () => {
+    const url = (text: string) => parseExternalServerURL(text)?.url
+    expect(url('https://buzz.example.org')).toBe('https://buzz.example.org')
+    expect(url('  buzz.example.org/ ')).toBe('https://buzz.example.org')
+    expect(url('wss://buzz.example.org/a/')).toBe('https://buzz.example.org/a')
+    expect(url('http://localhost:8472')).toBe('http://localhost:8472')
+    expect(url('http://127.0.0.1:8472')).toBe('http://127.0.0.1:8472')
+    expect(url('ws://[::1]:8472')).toBe('http://[::1]:8472')
+    expect(url('http://game.localhost')).toBe('http://game.localhost')
+    expect(url('HTTPS://Buzz.Example.org:8443/Sub')).toBe('https://buzz.example.org:8443/Sub')
+
+    expect(url('http://buzz.example.org')).toBeUndefined()
+    expect(url('ftp://buzz.example.org')).toBeUndefined()
+    expect(url('https://user:pw@buzz.example.org')).toBeUndefined()
+    expect(url('https://buzz.example.org?x=1')).toBeUndefined()
+    expect(url('https://buzz.example.org#top')).toBeUndefined()
+    expect(url('')).toBeUndefined()
+    expect(url('https://')).toBeUndefined()
+    expect(url('https://buzz example.org')).toBeUndefined()
+    expect(url('https://buzz.example.org:99999')).toBeUndefined()
+  })
+
+  it('reads the stored server address and its host', () => {
+    const settings = buzzersWith({ [SettingsKey.externalServerURL]: 'buzz.example.org/game/' })
+    expect(settings.externalServerAddress()).toEqual({
+      url: 'https://buzz.example.org/game',
+      host: 'buzz.example.org',
+    })
+    expect(buzzersWith({}).externalServerAddress()).toBeUndefined()
   })
 })

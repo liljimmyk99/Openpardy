@@ -1,5 +1,6 @@
 import { ControlWindow } from './windows/control/ControlWindow'
 import { DisplayWindow } from './windows/display/DisplayWindow'
+import { SettingsWindow } from './windows/settings/SettingsWindow'
 import { routeFromHash } from './routing'
 
 export function App() {
@@ -8,6 +9,8 @@ export function App() {
       return <ControlWindow />
     case 'display':
       return <DisplayWindow />
+    case 'settings':
+      return <SettingsWindow />
     case undefined:
       return null
   }

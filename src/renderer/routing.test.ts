@@ -6,6 +6,7 @@ describe('routeFromHash', () => {
     expect(routeFromHash('#/control')).toBe('control')
     expect(routeFromHash('#control')).toBe('control')
     expect(routeFromHash('#/display')).toBe('display')
+    expect(routeFromHash('#/settings')).toBe('settings')
   })
 
   it('ignores sub-paths and queries', () => {

@@ -1,0 +1,100 @@
+// The Settings window's model in main: reads the settings file and the host token store,
+// applies the window's intents (clamped and checked here, not in the window), logs each change
+// as `state: AppSettings.<name>: old → new`, and tells subscribers when anything changed.
+//
+// The server address is logged by its host only, and the host token never: only that one was
+// saved or removed.
+
+import { clampPort, PORT_RANGE, SettingsKey } from '../../core/settings/appSettings'
+import type { Logger } from '../../core/logging/logger'
+import type { SettingsIntent, SettingsView } from '../../shared/ipc'
+import type { HostTokenStore } from '../persistence/HostTokenStore'
+import type { SettingsStore } from '../persistence/SettingsStore'
+
+export interface SettingsHostDeps {
+  readonly settings: SettingsStore
+  readonly tokenStore: HostTokenStore
+  readonly log: Logger
+}
+
+export class SettingsHost {
+  readonly #listeners = new Set<(view: SettingsView) => void>()
+
+  constructor(private readonly deps: SettingsHostDeps) {
+    deps.settings.onChange(() => {
+      this.#emit()
+    })
+  }
+
+  view(): SettingsView {
+    const buzzers = this.deps.settings.buzzerSettings()
+    const urlText = buzzers.externalServerURLText()
+    return {
+      buzzers: {
+        enabled: buzzers.enabled(),
+        port: buzzers.port(),
+        portRange: { min: PORT_RANGE.min, max: PORT_RANGE.max },
+        serverMode: buzzers.serverMode(),
+        externalServerURL: urlText,
+        externalServerURLValid: buzzers.externalServerAddress() !== undefined,
+        hasSavedToken: (this.deps.tokenStore.token() ?? '') !== '',
+        canSaveToken: this.deps.tokenStore.canSave,
+      },
+    }
+  }
+
+  /** Calls `listener` with the view now and on every change. Returns an unsubscribe. */
+  subscribe(listener: (view: SettingsView) => void): () => void {
+    this.#listeners.add(listener)
+    listener(this.view())
+    return () => {
+      this.#listeners.delete(listener)
+    }
+  }
+
+  async dispatch(intent: SettingsIntent): Promise<void> {
+    const { settings, log } = this.deps
+    const buzzers = settings.buzzerSettings()
+    switch (intent.type) {
+      case 'setBuzzersEnabled':
+        log.change('AppSettings.buzzersEnabled', buzzers.enabled(), intent.enabled)
+        await settings.set(SettingsKey.buzzersEnabled, intent.enabled)
+        return
+      case 'setBuzzerPort': {
+        const port = clampPort(intent.port)
+        log.change('AppSettings.buzzerPort', buzzers.port(), port)
+        await settings.set(SettingsKey.buzzerPort, port)
+        // A clamped value equal to the stored one changes nothing; the field still resets.
+        this.#emit()
+        return
+      }
+      case 'setBuzzerServerMode':
+        log.change('AppSettings.buzzerServerMode', buzzers.serverMode(), intent.mode)
+        await settings.set(SettingsKey.buzzerServerMode, intent.mode)
+        return
+      case 'setExternalServerURL': {
+        const before = buzzers.externalServerAddress()?.host ?? 'none'
+        await settings.set(SettingsKey.externalServerURL, intent.url.trim())
+        const after = settings.buzzerSettings().externalServerAddress()?.host ?? 'none'
+        log.change('AppSettings.externalServerHost', before, after)
+        this.#emit()
+        return
+      }
+      case 'setHostToken':
+        await this.deps.tokenStore.setToken(intent.token)
+        log.state('Buzzer host token saved')
+        this.#emit()
+        return
+      case 'removeHostToken':
+        await this.deps.tokenStore.setToken('')
+        log.state('Buzzer host token removed')
+        this.#emit()
+        return
+    }
+  }
+
+  #emit(): void {
+    const view = this.view()
+    for (const listener of this.#listeners) listener(view)
+  }
+}

@@ -32,7 +32,7 @@ and match them unless `PORTING.md` says otherwise.
 | [`docs/buzzer-protocol.md`](docs/buzzer-protocol.md), then `../Macpardy/docs/buzzer-protocol.md` | Touching the buzzer server, `buzzer.html`, or any WebSocket message |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | Changing buzzer log lines, the join address rule or anything a host would debug |
 | `../Macpardy/docs/sounds.md` | Touching sound effects or music |
-| `../Macpardy-Buzzer-Server/README.md` | Running the self-hosted server for integration tests |
+| [`docs/self-hosting.md`](docs/self-hosting.md), `../Macpardy-Buzzer-Server/README.md` | Touching the external server mode, the host token, or running the server for integration tests (`tests/e2e/externalServer.spec.ts`) |
 
 As Openpardy's own `docs/` are written (Phase 9), they replace the Macpardy links here.
 

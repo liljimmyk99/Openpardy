@@ -17,10 +17,13 @@ export function freshUserData(settings: Record<string, unknown> = {}): string {
   return folder
 }
 
-/** Launches the built app against `userData`. */
-export function launchApp(userData: string = freshUserData()): Promise<ElectronApplication> {
+/** Launches the built app against `userData`, with extra Chromium switches if given. */
+export function launchApp(
+  userData: string = freshUserData(),
+  extraArgs: readonly string[] = [],
+): Promise<ElectronApplication> {
   return electron.launch({
-    args: ['.'],
+    args: [...extraArgs, '.'],
     env: { ...process.env, OPENPARDY_USER_DATA: userData },
   })
 }

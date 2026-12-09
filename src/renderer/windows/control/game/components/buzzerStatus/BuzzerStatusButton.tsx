@@ -7,6 +7,7 @@ import { JoinQrCode } from '../../../../../components/shared/buzzers/JoinQrCode'
 import buttons from '../../../../../components/shared/buttons.module.css'
 import { LoggedButton } from '../../../../../components/shared/logging/LoggedButton'
 import { isMac, send } from '../../../../../hooks/useApp'
+import { openSettings } from '../../../../../hooks/useSettings'
 import { t } from '../../../../../i18n/t'
 import { useLogPresentation } from '../../../../../logging/hooks'
 import { teamColor } from '../../../../../theme/teamColors'
@@ -129,6 +130,14 @@ function BuzzerPopover({ view }: { readonly view: AppView }) {
           }}
         >
           {t('control.buzzer.popover.view_logs')}
+        </LoggedButton>
+        <LoggedButton
+          location="Buzzers popover › Buzzer settings"
+          className={`${buttons['button']} ${buttons['borderless']}`}
+          title={formatShortcut('settings', isMac)}
+          onClick={openSettings}
+        >
+          {t('control.buzzer.button.settings')}
         </LoggedButton>
         {showLogsNote && (
           <p className={styles['caption']} role="status">

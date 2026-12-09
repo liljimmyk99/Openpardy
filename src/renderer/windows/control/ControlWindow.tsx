@@ -1,4 +1,6 @@
 import { useAppView } from '../../hooks/useApp'
+import { openSettings } from '../../hooks/useSettings'
+import { useShortcuts } from '../../hooks/useShortcuts'
 import { log } from '../../logging/log'
 import { LogProvider } from '../../logging/LogContext'
 import { ControlView } from './game/ControlView'
@@ -11,8 +13,15 @@ export function ControlWindow() {
   if (view === undefined) return null
   return (
     <LogProvider logger={log.control}>
+      <SettingsShortcut />
       {view.hasSelectedGame ? <ControlView view={view} /> : <LaunchScreen view={view} />}
       {view.walkthroughPresented && !view.hasSelectedGame && <Walkthrough />}
     </LogProvider>
   )
+}
+
+/** ⌘, (Ctrl+,) opens Settings from anywhere in the Control window, until the app menus do. */
+function SettingsShortcut() {
+  useShortcuts({ settings: openSettings })
+  return null
 }
