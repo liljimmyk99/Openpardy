@@ -158,6 +158,27 @@ jobs:
             printf probe | secret-tool store --label=ci-probe openpardy ci-probe
             secret-tool lookup openpardy ci-probe >/dev/null
             secret-tool clear openpardy ci-probe
+            # TEMP probe: what safeStorage picks under each configuration.
+            mkdir -p /tmp/probe
+            cat > /tmp/probe/main.js <<'"'"'JS'"'"'
+            const { app, safeStorage } = require("electron")
+            app.whenReady().then(async () => {
+              const out = { before: safeStorage.getSelectedStorageBackend() }
+              out.asyncAvail = await safeStorage.isAsyncEncryptionAvailable()
+              try { out.async = (await safeStorage.encryptStringAsync("x")).subarray(0, 3).toString() } catch (e) { out.asyncErr = String(e) }
+              out.afterAsync = safeStorage.getSelectedStorageBackend()
+              out.syncAvail = safeStorage.isEncryptionAvailable()
+              try { out.sync = safeStorage.encryptString("x").subarray(0, 3).toString() } catch (e) { out.syncErr = String(e) }
+              out.afterSync = safeStorage.getSelectedStorageBackend()
+              console.log("PROBE " + process.argv.slice(2).join(" ") + " " + JSON.stringify(out))
+              app.exit(0)
+            })
+          JS
+            E=node_modules/.bin/electron
+            env -u XDG_CURRENT_DESKTOP xvfb-run -a $E /tmp/probe/main.js plain || true
+            env -u XDG_CURRENT_DESKTOP xvfb-run -a $E --password-store=gnome-libsecret /tmp/probe/main.js flag || true
+            xvfb-run -a $E /tmp/probe/main.js xdg || true
+            xvfb-run -a $E --password-store=gnome-libsecret /tmp/probe/main.js xdg+flag || true
             xvfb-run -a pnpm exec playwright test tests/e2e/externalServer.spec.ts
           '
 
