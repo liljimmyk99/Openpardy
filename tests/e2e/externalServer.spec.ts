@@ -5,7 +5,8 @@
 //   OPENPARDY_E2E_SERVER_TOKEN  the server's MACPARDY_HOST_TOKEN
 //
 // The token goes in through the Settings window and is stored with safeStorage, as for a
-// host. On Linux that needs an unlocked keyring, so CI starts gnome-keyring and passes
+// host. On Linux that needs an unlocked keyring, so CI starts gnome-keyring, sets
+// XDG_CURRENT_DESKTOP=GNOME and passes
 // OPENPARDY_E2E_PASSWORD_STORE=gnome-libsecret.
 
 import { chromium, expect, test } from '@playwright/test'
@@ -38,6 +39,9 @@ test('hosts a game through a self-hosted buzzer server', async () => {
       backend: process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : 'n/a',
     }))
     console.log(`Keystore: async=${String(keystore.async)} backend=${keystore.backend}`)
+    expect(keystore.backend, 'Linux needs a Secret Service keyring to save the token').not.toBe(
+      'basic_text',
+    )
     await settings.getByLabel('External server (phones anywhere)').check()
     const address = settings.getByLabel('Server address')
     await address.fill(serverUrl)

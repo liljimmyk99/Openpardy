@@ -102,6 +102,8 @@ jobs:
       OPENPARDY_E2E_SERVER_TOKEN: ci-host-token-0123456789
       OPENPARDY_E2E_SERVER_URL: http://127.0.0.1:8472
       OPENPARDY_E2E_PASSWORD_STORE: gnome-libsecret
+      # Chromium picks the Linux keystore from the desktop; unset, it falls back to basic_text.
+      XDG_CURRENT_DESKTOP: GNOME
     steps:
       - uses: actions/checkout@v4
 
