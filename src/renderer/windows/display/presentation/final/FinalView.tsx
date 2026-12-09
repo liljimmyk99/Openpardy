@@ -3,6 +3,7 @@ import type { GameStoreState } from '../../../../../core/game/gameStore'
 import type { GameTimerState } from '../../../../../core/game/gameTimer'
 import { send } from '../../../../hooks/useApp'
 import { t } from '../../../../i18n/t'
+import { FlipIn } from '../../../../components/shared/motion/FlipIn'
 import { teamColor } from '../../../../theme/teamColors'
 import shared from '../Presentation.module.css'
 import { Countdown } from '../timer/Countdown'
@@ -34,7 +35,7 @@ export function FinalView({ state }: { readonly state: GameStoreState }) {
       {state.phase === 'finalOpenpardyAnswer' && question !== undefined && (
         <>
           <p className={`${shared['bigText']} ${styles['response']}`}>{question.response}</p>
-          <TeamReveal state={state} />
+          <TeamReveal key={state.finalOpenpardyRevealedTeamId ?? 'none'} state={state} />
         </>
       )}
     </div>
@@ -56,18 +57,21 @@ function TeamReveal({ state }: { readonly state: GameStoreState }) {
   if (team === undefined) return null
   const answer = state.finalOpenpardyAnswers[team.id]
   const color = teamColor(team.color)
+  // Each team's reveal turns to face the room (Macpardy `FinalMacpardyTeamReveal`).
   return (
-    <div className={styles['reveal']} style={{ borderColor: color }}>
-      <div className={styles['revealTeam']}>
-        <span className={styles['dot']} style={{ background: color }} />
-        <span className={styles['revealName']}>{team.name}</span>
+    <FlipIn>
+      <div className={styles['reveal']} style={{ borderColor: color }}>
+        <div className={styles['revealTeam']}>
+          <span className={styles['dot']} style={{ background: color }} />
+          <span className={styles['revealName']}>{team.name}</span>
+        </div>
+        <span className={answer === undefined ? styles['noAnswer'] : styles['answer']}>
+          {answer ?? t('display.final_openpardy.team_answer.none')}
+        </span>
+        <span className={styles['wager']}>
+          {t('display.final_openpardy.team_wager', [state.finalOpenpardyWagers[team.id] ?? 0])}
+        </span>
       </div>
-      <span className={answer === undefined ? styles['noAnswer'] : styles['answer']}>
-        {answer ?? t('display.final_openpardy.team_answer.none')}
-      </span>
-      <span className={styles['wager']}>
-        {t('display.final_openpardy.team_wager', [state.finalOpenpardyWagers[team.id] ?? 0])}
-      </span>
-    </div>
+    </FlipIn>
   )
 }

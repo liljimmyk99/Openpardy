@@ -1,0 +1,7 @@
+/* Each phase fills the content area, so a leaving phase can sit over the coming one. */
+.layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}

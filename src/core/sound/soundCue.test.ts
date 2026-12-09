@@ -15,6 +15,13 @@ describe('soundCueEntering', () => {
     expect(soundCueEntering('finalOpenpardyCategory').effect).toBe('final_openpardy')
     expect(soundCueEntering('question').effect).toBeUndefined()
   })
+
+  it('other phases are silent', () => {
+    for (const phase of ALL_PHASES) {
+      if (phase === 'dailyDouble' || phase === 'finalOpenpardyCategory') continue
+      expect(soundCueEntering(phase).effect, phase).toBeUndefined()
+    }
+  })
 })
 
 describe('soundEffect', () => {

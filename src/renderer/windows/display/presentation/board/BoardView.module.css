@@ -51,3 +51,31 @@
   color: var(--color-gold);
   font: var(--font-value);
 }
+
+/* The board intro (Macpardy BoardView+Intro). Hidden states apply only while it runs; the
+   transitions only when the Display animates. */
+.header[data-shown='false'] {
+  opacity: 0;
+  transform: scale(0.6);
+}
+
+.board[data-clues-shown='false'] .tile {
+  opacity: 0;
+  transform: perspective(600px) rotateX(-90deg);
+}
+
+.animated .header {
+  /* A 0.6 s spring with a little bounce. */
+  transition:
+    opacity 0.6s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.animated .tile {
+  transform-origin: top;
+  transition:
+    opacity 0.4s ease-out calc(var(--row) * 120ms),
+    transform 0.4s ease-out calc(var(--row) * 120ms),
+    background-color 0.12s ease-out,
+    box-shadow 0.12s ease-out;
+}

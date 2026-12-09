@@ -10,14 +10,13 @@ import { SettingsStore } from '../persistence/SettingsStore'
 import { SettingsHost } from './SettingsHost'
 
 async function setup() {
-  const settings = await SettingsStore.open({
-    baseDirectory: await mkdtemp(path.join(tmpdir(), 'openpardy-settings-')),
-  })
+  const baseDirectory = await mkdtemp(path.join(tmpdir(), 'openpardy-settings-'))
+  const settings = await SettingsStore.open({ baseDirectory })
   const tokenStore = new InMemoryHostTokenStore()
   const host = new SettingsHost({ settings, tokenStore, log: AppLogger.control })
   const views: SettingsView[] = []
   host.subscribe((view) => views.push(view))
-  return { settings, tokenStore, host, views }
+  return { baseDirectory, settings, tokenStore, host, views }
 }
 
 describe('SettingsHost', () => {
@@ -79,5 +78,57 @@ describe('SettingsHost', () => {
       "state: AppSettings.externalServerHost: 'none' → 'buzz.example.org'",
     )
     expect(log.messages.some((message) => message.includes('secret'))).toBe(false)
+  })
+
+  it('starts the game, display and sound panes from the defaults', async () => {
+    const { host } = await setup()
+    const view = host.view()
+    expect(view.sound).toEqual({ effectsEnabled: true, musicEnabled: true })
+    expect(view.display).toEqual({ animationsEnabled: true })
+    expect(view.game).toMatchObject({
+      questionTimerSeconds: 15,
+      questionTimerRange: { min: 5, max: 60, step: 5 },
+      responseSeconds: 5,
+      defaultTeamCount: 3,
+      teamNames: ['', '', '', '', '', ''],
+    })
+  })
+
+  it('clamps game values and persists them', async () => {
+    const { host, baseDirectory } = await setup()
+    await host.dispatch({ type: 'setQuestionTimerSeconds', seconds: 23 })
+    await host.dispatch({ type: 'setResponseSeconds', seconds: 99 })
+    await host.dispatch({ type: 'setDefaultTeamCount', count: 0 })
+    await host.dispatch({ type: 'setTeamName', index: 1, name: '  Cats  ' })
+    expect(host.view().game).toMatchObject({
+      questionTimerSeconds: 25,
+      responseSeconds: 30,
+      defaultTeamCount: 1,
+      teamNames: ['', 'Cats', '', '', '', ''],
+    })
+    const reopened = await SettingsStore.open({ baseDirectory })
+    expect(reopened.gameSettings().questionTimerSeconds()).toBe(25)
+    expect(reopened.gameSettings().customTeamName(1)).toBe('Cats')
+  })
+
+  it('stores the sound and animation switches', async () => {
+    const { host, views } = await setup()
+    await host.dispatch({ type: 'setSoundEffectsEnabled', enabled: false })
+    await host.dispatch({ type: 'setMusicEnabled', enabled: false })
+    await host.dispatch({ type: 'setAnimationsEnabled', enabled: false })
+    expect(views.at(-1)?.sound).toEqual({ effectsEnabled: false, musicEnabled: false })
+    expect(views.at(-1)?.display.animationsEnabled).toBe(false)
+  })
+
+  it('logs every change as old → new, and team names by length only', async () => {
+    const { host } = await setup()
+    const log = await captureLogsAsync(async () => {
+      await host.dispatch({ type: 'setQuestionTimerSeconds', seconds: 30 })
+      await host.dispatch({ type: 'setAnimationsEnabled', enabled: false })
+      await host.dispatch({ type: 'setTeamName', index: 0, name: 'Secret Squirrels' })
+    })
+    expect(log.messages).toContain('state: AppSettings.questionTimerSeconds: 15 → 30')
+    expect(log.messages).toContain('state: AppSettings.animationsEnabled: true → false')
+    expect(log.messages.some((message) => message.includes('Squirrels'))).toBe(false)
   })
 })

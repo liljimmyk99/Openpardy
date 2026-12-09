@@ -3,9 +3,23 @@
 // as `state: AppSettings.<name>: old → new`, and tells subscribers when anything changed.
 //
 // The server address is logged by its host only, and the host token never: only that one was
-// saved or removed.
+// saved or removed. Team names are logged by length, as text fields are.
 
-import { clampPort, PORT_RANGE, SettingsKey } from '../../core/settings/appSettings'
+import {
+  clampPort,
+  clampQuestionTimerSeconds,
+  clampResponseSeconds,
+  clampTeamCount,
+  clampTeamName,
+  PORT_RANGE,
+  QUESTION_TIMER_RANGE,
+  QUESTION_TIMER_STEP,
+  RESPONSE_RANGE,
+  SettingsKey,
+  TEAM_COUNT_RANGE,
+  TEAM_NAME_MAX_LENGTH,
+} from '../../core/settings/appSettings'
+import { TEAM_MAX_COUNT } from '../../core/model/team'
 import type { Logger } from '../../core/logging/logger'
 import type { SettingsIntent, SettingsView } from '../../shared/ipc'
 import type { HostTokenStore } from '../persistence/HostTokenStore'
@@ -29,7 +43,21 @@ export class SettingsHost {
   view(): SettingsView {
     const buzzers = this.deps.settings.buzzerSettings()
     const urlText = buzzers.externalServerURLText()
+    const game = this.deps.settings.gameSettings()
+    const sound = this.deps.settings.soundSettings()
     return {
+      sound: { effectsEnabled: sound.effectsEnabled(), musicEnabled: sound.musicEnabled() },
+      game: {
+        questionTimerSeconds: game.questionTimerSeconds(),
+        questionTimerRange: { ...QUESTION_TIMER_RANGE, step: QUESTION_TIMER_STEP },
+        responseSeconds: game.responseSeconds(),
+        responseRange: { ...RESPONSE_RANGE, step: 1 },
+        defaultTeamCount: game.defaultTeamCount(),
+        teamCountRange: { ...TEAM_COUNT_RANGE, step: 1 },
+        teamNames: Array.from({ length: TEAM_MAX_COUNT }, (_, i) => game.customTeamName(i) ?? ''),
+        teamNameMaxLength: TEAM_NAME_MAX_LENGTH,
+      },
+      display: { animationsEnabled: this.deps.settings.displaySettings().animationsEnabled() },
       buzzers: {
         enabled: buzzers.enabled(),
         port: buzzers.port(),
@@ -55,7 +83,63 @@ export class SettingsHost {
   async dispatch(intent: SettingsIntent): Promise<void> {
     const { settings, log } = this.deps
     const buzzers = settings.buzzerSettings()
+    const game = settings.gameSettings()
     switch (intent.type) {
+      case 'setSoundEffectsEnabled':
+        log.change(
+          'SoundPlayer.effectsEnabled',
+          settings.soundSettings().effectsEnabled(),
+          intent.enabled,
+        )
+        await settings.set(SettingsKey.soundEffectsEnabled, intent.enabled)
+        return
+      case 'setMusicEnabled':
+        log.change(
+          'SoundPlayer.musicEnabled',
+          settings.soundSettings().musicEnabled(),
+          intent.enabled,
+        )
+        await settings.set(SettingsKey.musicEnabled, intent.enabled)
+        return
+      case 'setQuestionTimerSeconds': {
+        const seconds = clampQuestionTimerSeconds(intent.seconds)
+        log.change('AppSettings.questionTimerSeconds', game.questionTimerSeconds(), seconds)
+        await settings.set(SettingsKey.questionTimerSeconds, seconds)
+        this.#emit()
+        return
+      }
+      case 'setResponseSeconds': {
+        const seconds = clampResponseSeconds(intent.seconds)
+        log.change('AppSettings.responseSeconds', game.responseSeconds(), seconds)
+        await settings.set(SettingsKey.responseSeconds, seconds)
+        this.#emit()
+        return
+      }
+      case 'setDefaultTeamCount': {
+        const count = clampTeamCount(intent.count)
+        log.change('AppSettings.defaultTeamCount', game.defaultTeamCount(), count)
+        await settings.set(SettingsKey.defaultTeamCount, count)
+        this.#emit()
+        return
+      }
+      case 'setTeamName': {
+        const name = clampTeamName(intent.name)
+        const before = game.customTeamName(intent.index) ?? ''
+        if (before !== name) {
+          log.state(`AppSettings.teamName[${intent.index}] committed (${name.length} characters)`)
+        }
+        await settings.set(`${SettingsKey.teamNamePrefix}${intent.index}`, name)
+        this.#emit()
+        return
+      }
+      case 'setAnimationsEnabled':
+        log.change(
+          'AppSettings.animationsEnabled',
+          settings.displaySettings().animationsEnabled(),
+          intent.enabled,
+        )
+        await settings.set(SettingsKey.animationsEnabled, intent.enabled)
+        return
       case 'setBuzzersEnabled':
         log.change('AppSettings.buzzersEnabled', buzzers.enabled(), intent.enabled)
         await settings.set(SettingsKey.buzzersEnabled, intent.enabled)

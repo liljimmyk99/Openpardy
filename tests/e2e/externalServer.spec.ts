@@ -31,6 +31,7 @@ test('hosts a game through a self-hosted buzzer server', async () => {
     const settingsPromise = app.waitForEvent('window')
     await control.keyboard.press(process.platform === 'darwin' ? 'Meta+Comma' : 'Control+Comma')
     const settings = await settingsPromise
+    await settings.getByRole('tab', { name: 'Buzzers' }).click()
     await settings.getByLabel('External server (phones anywhere)').check()
     const address = settings.getByLabel('Server address')
     await address.fill(serverUrl)

@@ -17,6 +17,10 @@ export const SettingsKey = {
   buzzerServerMode: 'settings.buzzers.serverMode',
   /** Stored as typed; parsed when the self-hosted server is used. */
   externalServerURL: 'settings.buzzers.externalServerURL',
+  animationsEnabled: 'settings.display.animationsEnabled',
+  /** Macpardy keeps the sound switches outside `settings.*`; the keys stay the same. */
+  soundEffectsEnabled: 'sound.effectsEnabled',
+  musicEnabled: 'sound.musicEnabled',
 } as const
 
 /** Reads a stored value by key; `undefined` when nothing is stored. */
@@ -195,5 +199,47 @@ export function buzzerSettings(read: SettingsReader): BuzzerSettings {
       const stored = read(SettingsKey.externalServerURL)
       return typeof stored === 'string' ? parseExternalServerURL(stored) : undefined
     },
+  }
+}
+
+// Display
+
+export const DEFAULT_ANIMATIONS_ENABLED = true
+
+/** The Display animates only when the setting is on and the OS doesn't ask for reduced motion. */
+export function shouldAnimate(setting: boolean, reduceMotion: boolean): boolean {
+  return setting && !reduceMotion
+}
+
+export interface DisplaySettings {
+  animationsEnabled(): boolean
+}
+
+const storedBoolean = (value: unknown, fallback: boolean): boolean =>
+  typeof value === 'boolean' ? value : fallback
+
+export function displaySettings(read: SettingsReader): DisplaySettings {
+  return {
+    animationsEnabled: () =>
+      storedBoolean(read(SettingsKey.animationsEnabled), DEFAULT_ANIMATIONS_ENABLED),
+  }
+}
+
+// Sound
+
+export const DEFAULT_SOUND_EFFECTS_ENABLED = true
+export const DEFAULT_MUSIC_ENABLED = true
+
+/** The two sound switches (Macpardy `SoundPlayer.effectsEnabled` / `musicEnabled`). */
+export interface SoundSettings {
+  effectsEnabled(): boolean
+  musicEnabled(): boolean
+}
+
+export function soundSettings(read: SettingsReader): SoundSettings {
+  return {
+    effectsEnabled: () =>
+      storedBoolean(read(SettingsKey.soundEffectsEnabled), DEFAULT_SOUND_EFFECTS_ENABLED),
+    musicEnabled: () => storedBoolean(read(SettingsKey.musicEnabled), DEFAULT_MUSIC_ENABLED),
   }
 }

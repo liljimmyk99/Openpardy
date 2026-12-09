@@ -19,8 +19,9 @@ backend, no internet needed.
 
 > **Status: early port.** You can build and edit boards in the board editor (or import a
 > CSV), then host a game on the Control and Display windows, with teams buzzing in from their
-> phones over your Wi-Fi or through a self-hosted buzzer server. Sounds, the rest of Settings
-> and menus arrive phase by phase; see
+> phones over your Wi-Fi or through a self-hosted buzzer server. Sound effects, board music and
+> Display animations play as in Macpardy, and Settings has its Sound, Game and Buzzers tabs.
+> The app menus, Logs and Keyboard Shortcuts windows arrive next; see
 > [`PORTING.md`](PORTING.md) for the plan and the parity checklist.
 
 ### Phone buzzers
@@ -117,7 +118,7 @@ They are defined once in `src/core/shortcuts/catalog.ts`; the app menus take the
 | ⌘D / Ctrl+D | Show Display |
 | ⌘J / Ctrl+J | Show or hide the join screen (QR and PIN) on the Display |
 | ⇧⌘B / Ctrl+Shift+B | Open the Buzzers popover |
-| ⌘, / Ctrl+, | Settings (Buzzers) |
+| ⌘, / Ctrl+, | Settings (Sound, Game, Buzzers) |
 | ⌘T / Ctrl+T | Start / pause the timer |
 | ⌘← / Ctrl+Left | Reset the timer |
 | ⌘− / Ctrl+− | Timer −5 s |

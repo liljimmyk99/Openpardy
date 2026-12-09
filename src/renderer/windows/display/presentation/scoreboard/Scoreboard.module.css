@@ -29,9 +29,29 @@
 }
 
 .score {
+  display: inline-block;
   font: var(--font-score);
   font-size: 40px;
   font-variant-numeric: tabular-nums;
+  /* Settling back after a flash (MacpardyMotion.quick). */
+  transition:
+    color 0.3s ease-in-out,
+    transform 0.3s ease-in-out;
+}
+
+.score[data-pulse] {
+  transform: scale(1.2);
+  transition:
+    color 0.2s ease-out,
+    transform 0.2s ease-out;
+}
+
+.score[data-pulse='up'] {
+  color: var(--color-gold);
+}
+
+.score[data-pulse='down'] {
+  color: var(--color-warning);
 }
 
 .disconnected {

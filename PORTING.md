@@ -90,7 +90,7 @@ later.
    ┌────────────┴───────────┐ ┌──────────────┐ ┌─────────────┐ ┌──────────┴──┐ ┌──────────┐
    │ Control (React)        │ │ Display      │ │ Editor      │ │ Logs        │ │ Settings │
    │ LaunchScreen/Control   │ │ Presentation │ │ BoardDraft  │ │ LogFilter   │ │ Shortcuts│
-   │ SoundPlayer (WebAudio) │ │ animations   │ │ editor undo │ │ live tail   │ │          │
+   │ SoundPlayer (<audio>)  │ │ animations   │ │ editor undo │ │ live tail   │ │          │
    └────────────────────────┘ └──────────────┘ └─────────────┘ └─────────────┘ └──────────┘
 ```
 
@@ -112,7 +112,9 @@ later.
   to the editor window (as in SwiftUI `@State`); main is involved only to load/save files and
   for the "save before closing/quitting?" handshake (`EditorSession`).
 - **Sound plays in the Control renderer.** Main emits sound cues (`play`, `playFrom(offset)`,
-  `stop`, `stopAll`, music on/off) to the Control window, which plays them with Web Audio.
+  `stop`, `stopAll`, music on/off) to the Control window, which plays them with one
+  `<audio>` element per sound (the packaged pages load from `file://`, where `fetch` can't
+  read the files for Web Audio to decode).
   The Control window is always open (closing it quits), so cues are never lost.
 
 ### 3.2 Source layout
@@ -167,7 +169,7 @@ openpardy/
 │       ├── components/shared/     theme, LoggedButton, headers, placeholders, motion
 │       ├── hooks/                 useGame(), useBuzzer(), useSettings(), useLogs()
 │       ├── i18n/                  t(), plural/format helpers
-│       ├── sound/                 SoundPlayer (Web Audio)
+│       ├── sound/                 SoundPlayer (<audio>), useSoundPlayer
 │       └── theme/                 tokens.css (CSS custom properties), fonts
 └── tests/e2e/                     Playwright against the packaged Electron app
 ```
@@ -290,7 +292,7 @@ grace period resume, and the error codes. `client` sends `openpardy/<version>`.
 | `getifaddrs` (`LocalNetworkInterfaces`) | `os.networkInterfaces()` with the same preference rules | |
 | `ProcessInfo.beginActivity` (App Nap / idle sleep) | `powerSaveBlocker.start('prevent-app-suspension')` while the server runs | Plus `backgroundThrottling: false` on Control/Display |
 | `os.Logger` + Console.app | stdout (dev) + own JSONL log; no system log | |
-| `AVAudioPlayer` (`SoundPlayer`) | Web Audio in the Control renderer | `AudioBufferSourceNode.start(0, offset)` for the warning |
+| `AVAudioPlayer` (`SoundPlayer`) | `HTMLAudioElement` in the Control renderer | `currentTime = offset` for the warning |
 | CoreImage QR | `qrcode` → data URL | |
 | ImageIO decode/downscale/re-encode | sharp (+ HEIC, BMP fallbacks) | D6 |
 | ZIPFoundation | fflate | |
@@ -359,7 +361,7 @@ Nested private types move with their parent unless listed.
 | `CSVImport/CSVBoardTemplate` | `core/csv/csvBoardTemplate.ts` |
 | `CSVImport/CSVImportDocuments` (`CSVTemplateDocument`, `MacpardyJSONBoardDocument`) | save-dialog helpers in `main/boards/FileService.ts` |
 | `Sound/SoundEffect`, `SoundCue` | `core/sound/soundEffect.ts` (+ `SoundSink`; `final_macpardy.wav` becomes `final_openpardy.wav`), `core/sound/soundCue.ts` |
-| `Sound/SoundPlayer` | `renderer/sound/SoundPlayer.ts` (Web Audio) + settings in `SettingsStore` |
+| `Sound/SoundPlayer` | `renderer/sound/SoundPlayer.ts` (`<audio>`) + `useSoundPlayer.ts`; the switches are `sound.effectsEnabled` / `sound.musicEnabled` in `SettingsStore` |
 | `AppLogger`, `MacpardyLogger` | `main/logging/AppLogger.ts` (`AppLogger.control/display/database/buzzer/network`); renderers log through `renderer/logging/log.ts` → IPC |
 | `Logging/LogEntry` (`LogLevel`, `LogCategory`) | `core/logging/logEntry.ts` |
 | `Logging/LogRingBuffer` | `core/logging/ringBuffer.ts` |
@@ -368,7 +370,7 @@ Nested private types move with their parent unless listed.
 | `Logging/LogExporter`, `LogArchiveDocument` | `main/logging/LogExporter.ts` (zip `logs/*.log`, `raw/*.jsonl`, `system-info.txt`) in a worker |
 | `Logging/SystemInfoReport` | `main/logging/SystemInfoReport.ts` (app, OS, machine, port, protocol, IPs, teams) |
 | `Logging/VerboseLogging` (`LogDescribable`, `LogValue`, `LogLabel`, `LogCapture`) | `core/logging/verbose.ts` (`describe()`, `logLabel()`, `lengthOf`), `core/logging/logger.ts` (`Logger` with `change`/`state`/`tap`/… helpers), `core/logging/captureLogs.ts` (test sink) |
-| `Logging/SettingsChangeLog` | `main/persistence/settingsChangeLog.ts` |
+| `Logging/SettingsChangeLog` | `main/settings/SettingsHost.ts` (logs each change it applies) |
 | `Buzzer/BuzzerState` | `main/buzzer/BuzzerState.ts` (same public API; observable via an event emitter → IPC slice) |
 | `Buzzer/BuzzerBackend` (`BuzzerBackendSession`, `BuzzerConnectionStatus`, `BuzzerBackendError`) | `main/buzzer/BuzzerBackend.ts` (interface + error type with i18n keys) |
 | `Buzzer/EmbeddedBuzzerBackend` | `main/buzzer/EmbeddedBackend.ts` |
@@ -493,7 +495,7 @@ below are under `renderer/windows/` unless they start with `components/`.
 | `Logs/LogsView` (+ `+Extension`, `LogRow`) | `logs/LogsWindow.tsx` + `components/LogRow.tsx` (virtualized list) |
 | `Logs/LogsView/Models/LogFilter` (+ `LogSource`) | `core/logging/logFilter.ts` |
 | `Settings/SettingsView` | `settings/SettingsWindow.tsx` (tabs) |
-| `SoundSettingsPane`, `GameSettingsPane` (+ `TeamNameField`) | `settings/panes/` (+ a Display pane for animations) |
+| `SoundSettingsPane`, `GameSettingsPane` (+ `TeamNameField`) | `settings/sound/SoundSettingsPane.tsx`, `settings/game/GameSettingsPane.tsx` (+ `components/TeamNameField.tsx`); the Display switch is a section of the Game tab, as in Macpardy |
 | `BuzzerSettingsPane` | `settings/buzzers/BuzzerSettingsPane.tsx` (#5) |
 | `Shortcuts/KeyboardShortcutsView` (+ `ShortcutRow`) | `shortcuts/ShortcutsWindow.tsx` + `components/ShortcutRow.tsx` |
 
@@ -502,7 +504,7 @@ below are under `renderer/windows/` unless they start with `components/`.
 | Swift | Openpardy |
 |---|---|
 | `MacpardyTheme` (+ `Assets.xcassets` Theme/Team color sets) | `renderer/theme/tokens.css` (generated) + `renderer/theme/theme.ts` (sizes, weights) |
-| `MacpardyMotion`, `BoardReveal`, `FlipEffect` | `components/shared/motion/` (CSS + `useShouldAnimate()`) |
+| `MacpardyMotion`, `BoardReveal`, `FlipEffect` | `components/shared/motion/` (`motionTimings`, `useShouldAnimate()`, `FlipIn`, `PhaseTransition`); `BoardReveal` + the intro in `display/presentation/board/` (`boardIntro.helpers.ts`, `useBoardIntro.ts`) |
 | `LargeButton`, `GameTitleView`, `CategoryHeaderView`, `QuestionValueView`, `QuestionImagePlaceholder`, `ResponseTimerDots`, `UnfilledIndicator`/`UnfilledIcon`, `BuzzerReconnectingBanner` | `components/shared/<Name>.tsx` (one each) |
 | `WindowCloseGuard` (+ `Coordinator`, `WindowReportingView`) | `WindowManager.setCloseGuard` + `main/ipc/registerEditorIpc.ts` (close / quit handshake with the editor) |
 | `Logging/LoggedButton` | `components/shared/logging/LoggedButton.tsx` |
@@ -604,7 +606,8 @@ reconstructs that session; settings persist and clamp.
 - `SoundPlayer`, `BoardOpenCoordinator` (Import, Open Recent, Finder/argv open, Play/Edit,
   "end current game?"), auto-save debounce and resume.
 
-Issue #4 split this phase: the Sound menu, `SoundPlayer` and Display animations moved to #7,
+Issue #4 split this phase: the Sound menu, `SoundPlayer` and Display animations moved to #7
+(done there, with the Sound and Game settings panes),
 and `BoardOpenCoordinator` (Import, Open Recent, OS open) and the app menus to #8. Main
 already emits sound cues, and each window handles its game shortcuts from the catalog until
 the menus take them over.
@@ -727,8 +730,8 @@ one is possible.
 - [ ] Closing Control quits the app (with the editor prompt if needed)
 
 ### Sound
-- [ ] Wrong answer, timer warning (last 5 s, resumes at offset, stops on pause/reset/phase, cut by added time), Daily Double, Final, board music (looped, quiet)
-- [ ] Sound Effects / Background Music switches in toolbar menu and Settings stay in sync and persist
+- [x] Wrong answer, timer warning (last 5 s, resumes at offset, stops on pause/reset/phase, cut by added time), Daily Double, Final, board music (looped, quiet)
+- [x] Sound Effects / Background Music switches in toolbar menu and Settings stay in sync and persist
 
 ### Display animations
 - [ ] Board intro, clue flip, phase transitions (fade, DD scale + burst, Final slide), score roll with gold/red flash
@@ -764,8 +767,8 @@ one is possible.
 - [x] Corrupt or other-schema save discarded; resumes even if the board file is gone; built-in games resume after update
 
 ### Settings
-- [ ] Sound pane; Game pane (question timer 5–60 step 5, response 3–30, team count 1–6, team names); Display pane (animations); Buzzers pane (enabled, mode, URL, token, port)
-- [ ] Every stored value clamped on read; every change logged as `state: AppSettings.<name>: old → new`
+- [x] Sound pane; Game pane (question timer 5–60 step 5, response 3–30, team count 1–6, team names; Display section: animations); Buzzers pane (enabled, mode, URL, token, port)
+- [x] Every stored value clamped on read; every change logged as `state: AppSettings.<name>: old → new`
 
 ### Logs
 - [ ] Help ▸ Show Logs (⌥⌘L / Ctrl+Alt+L) and from Buzzers popover; opens on All, Info+

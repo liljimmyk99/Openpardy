@@ -439,7 +439,7 @@
   "settings.buzzers.server_mode.external": "External server (phones anywhere)",
   "settings.buzzers.server_mode_footer": "The built-in server runs on this computer for phones on the same network. An external server you host lets phones join over the internet; the app then connects out to it.",
   "settings.game.animations": "Animate the Display",
-  "settings.game.animations_footer": "Board intro, clue flips, Daily Double and score changes. Always off while macOS Reduce Motion is on.",
+  "settings.game.animations_footer": "Board intro, clue flips, Daily Double and score changes. Always off while your system’s reduce motion setting is on.",
   "settings.game.display_header": "Display",
   "settings.game.response": "Answer time after a buzz: {0} s",
   "settings.game.team_count": "Starting teams: {0}",

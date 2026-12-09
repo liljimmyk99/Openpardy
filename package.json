@@ -51,6 +51,7 @@
   "dependencies": {
     "fflate": "0.8.4",
     "heic-decode": "2.1.0",
+    "motion": "^15.0.2",
     "qrcode": "1.5.4",
     "sharp": "0.35.6",
     "ws": "8.23.1",

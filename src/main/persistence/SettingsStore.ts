@@ -8,9 +8,13 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import {
   buzzerSettings,
+  displaySettings,
   gameSettings,
+  soundSettings,
   type BuzzerSettings,
+  type DisplaySettings,
   type GameSettings,
+  type SoundSettings,
   type SettingsReader,
 } from '../../core/settings/appSettings'
 import { AppLogger } from '../logging/AppLogger'
@@ -68,6 +72,16 @@ export class SettingsStore {
   /** The buzzer settings, read on every use. */
   buzzerSettings(): BuzzerSettings {
     return buzzerSettings(this.read)
+  }
+
+  /** The Display settings, read on every use. */
+  displaySettings(): DisplaySettings {
+    return displaySettings(this.read)
+  }
+
+  /** The sound switches, read on every use. */
+  soundSettings(): SoundSettings {
+    return soundSettings(this.read)
   }
 
   /** Calls `listener` with the key of every value that changes. Returns an unsubscribe. */
