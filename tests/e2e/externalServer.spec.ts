@@ -6,7 +6,8 @@
 //
 // The token goes in through the Settings window and is stored with safeStorage, as for a
 // host. On Linux that needs an unlocked keyring, so CI starts gnome-keyring first (with no
-// desktop session, which also covers hosts running without one).
+// desktop session, which also covers hosts running without one), and the launch removes the
+// --password-store=basic switch Playwright adds (see osKeystore.cjs).
 
 import { chromium, expect, test } from '@playwright/test'
 import { playBuiltInGame, skipWalkthrough } from './flows'
@@ -18,7 +19,9 @@ const token = process.env['OPENPARDY_E2E_SERVER_TOKEN'] ?? ''
 test.skip(serverUrl === '' || token === '', 'No self-hosted buzzer server configured')
 
 test('hosts a game through a self-hosted buzzer server', async () => {
-  const app = await launchApp(freshUserData({ 'settings.buzzers.enabled': true }))
+  const app = await launchApp(freshUserData({ 'settings.buzzers.enabled': true }), {
+    osKeystore: true,
+  })
   const browser = await chromium.launch()
   try {
     const control = await app.firstWindow()
@@ -28,23 +31,6 @@ test('hosts a game through a self-hosted buzzer server', async () => {
     const settingsPromise = app.waitForEvent('window')
     await control.keyboard.press(process.platform === 'darwin' ? 'Meta+Comma' : 'Control+Comma')
     const settings = await settingsPromise
-    // TEMP: what async safeStorage does inside the app.
-    console.log(
-      'Keystore:',
-      await app.evaluate(async ({ safeStorage, app: electronApp }) => {
-        const out: Record<string, string> = {
-          available: String(await safeStorage.isAsyncEncryptionAvailable()),
-          dbus: String(Boolean(process.env['DBUS_SESSION_BUS_ADDRESS'])),
-          name: electronApp.getName(),
-        }
-        try {
-          out['prefix'] = (await safeStorage.encryptStringAsync('probe')).subarray(0, 3).toString()
-        } catch (error) {
-          out['error'] = String(error)
-        }
-        return JSON.stringify(out)
-      }),
-    )
     await settings.getByLabel('External server (phones anywhere)').check()
     const address = settings.getByLabel('Server address')
     await address.fill(serverUrl)

@@ -24,7 +24,7 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: {
         projectService: {
-          allowDefaultProject: ['*.mjs', 'eslint-rules/*.mjs'],
+          allowDefaultProject: ['*.mjs', 'eslint-rules/*.mjs', 'tests/e2e/*.cjs'],
         },
         tsconfigRootDir: import.meta.dirname,
       },
