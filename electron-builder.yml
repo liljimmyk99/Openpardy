@@ -1,9 +1,10 @@
-# Unsigned builds for now (PORTING.md D9). Icons come in a later phase.
+# Unsigned builds (PORTING.md D9). See docs/releasing.md.
 appId: app.openpardy
 productName: Openpardy
 copyright: Copyright © 2026 Jimmy Kane
 directories:
   output: dist
+  # build/icon.png (1024 px) is turned into the .icns, .ico and Linux icons.
   buildResources: build
 files:
   - out/**
@@ -24,24 +25,49 @@ extraResources:
     to: buzzer
     filter:
       - buzzer.html
+# Board packages (PORTING.md D4). Openpardy owns .openpardy and is an alternative handler for
+# Macpardy's .macpardy, so it doesn't take those files from Macpardy on a Mac that has both.
 fileAssociations:
   - ext: openpardy
     name: Openpardy Board
+    description: Openpardy Board
+    mimeType: application/x-openpardy-board
     role: Editor
+    rank: Owner
   - ext: macpardy
     name: Macpardy Board
+    description: Macpardy Board
+    mimeType: application/x-macpardy-board
     role: Editor
+    rank: Alternate
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 mac:
   target: dmg
   category: public.app-category.entertainment
   identity: null
+  extendInfo:
+    # Declares the .openpardy type and imports Macpardy's, as Macpardy's Info.plist does.
+    UTExportedTypeDeclarations:
+      - UTTypeIdentifier: app.openpardy.board
+        UTTypeDescription: Openpardy Board
+        UTTypeConformsTo: [public.data, public.archive]
+        UTTypeTagSpecification:
+          public.filename-extension: [openpardy]
+          public.mime-type: [application/x-openpardy-board]
+    UTImportedTypeDeclarations:
+      - UTTypeIdentifier: jbkiv.macpardy.board
+        UTTypeDescription: Macpardy Board
+        UTTypeConformsTo: [public.data, public.archive]
+        UTTypeTagSpecification:
+          public.filename-extension: [macpardy]
 win:
   target: nsis
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
 linux:
-  target: AppImage
+  target: [AppImage, deb]
   category: Game
+  maintainer: Jimmy Kane
+  synopsis: Host a Jeopardy-style trivia night
 publish: null

@@ -58,6 +58,13 @@ if (userDataOverride !== undefined && userDataOverride !== '') {
   app.setPath('userData', userDataOverride)
 }
 
+// Openpardy ▸ About Openpardy shows the package.json version, in development as well.
+app.setAboutPanelOptions({
+  applicationName: 'Openpardy',
+  applicationVersion: app.getVersion(),
+  copyright: 'Copyright © 2026 Jimmy Kane',
+})
+
 /** `macOS 15.3`, `Windows 10.0.22631 (Windows 11 Pro)`, `Linux 6.8.0 (#1 SMP …)`. */
 function osDescription(): string {
   switch (process.platform) {

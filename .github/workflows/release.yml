@@ -1,0 +1,135 @@
+name: Release
+
+# Publishes a GitHub release for the version in package.json. Runs only when started by hand
+# (Actions tab › Release › Run workflow, or `gh workflow run release.yml --ref master`). The tag
+# is the bare version (e.g. 1.0.0); the run fails if that tag already exists. See
+# docs/releasing.md.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Read version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags, for the already-released check
+
+      - name: Read version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/master ]]; then
+            echo "::error::Releases are cut from master; this run was started on $GITHUB_REF."
+            exit 1
+          fi
+          version="$(node -p 'require("./package.json").version')"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error file=package.json::Expected a version like 1.2.3, found: $version"
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$version" >/dev/null; then
+            echo "::error file=package.json::Version $version is already released. Bump the version first."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: ${{ matrix.name }}
+    needs: version
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { name: macOS (Apple silicon), os: macos-latest, dist-args: --arm64 }
+          - { name: macOS (Intel), os: macos-15-intel, dist-args: --x64 }
+          - { name: Windows, os: windows-latest, dist-args: '' }
+          - { name: Linux, os: ubuntu-latest, dist-args: '' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Install Chromium for the phone pages
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Allow the Electron sandbox (Linux)
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: E2E tests (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a pnpm test:e2e
+
+      - name: E2E tests
+        if: runner.os != 'Linux'
+        run: pnpm test:e2e
+
+      - name: Package
+        shell: bash
+        run: pnpm dist ${{ matrix.dist-args }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.os }}
+          path: |
+            dist/*.dmg
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.deb
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          ls -l release
+          gh release create "$VERSION" release/* \
+            --title "$VERSION" \
+            --target "$GITHUB_SHA" \
+            --generate-notes
