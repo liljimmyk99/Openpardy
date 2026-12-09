@@ -1,7 +1,7 @@
 {
   "name": "openpardy",
   "productName": "Openpardy",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "private": true,
   "description": "Host a Jeopardy-style trivia night on macOS, Windows or Linux. Teams buzz in from their phones.",
   "license": "MIT",
