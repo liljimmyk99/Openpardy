@@ -40,12 +40,38 @@ guest Wi-Fi, Android Chrome's Nearby devices permission).
 
 ## Contents
 
+- [Install](#install)
 - [Requirements](#requirements)
 - [Build and run](#build-and-run)
 - [Project layout](#project-layout)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Documentation](#documentation)
 - [License](#license)
+
+## Install
+
+Download the installer for your computer from the
+[latest release](https://github.com/liljimmyk99/Openpardy/releases/latest):
+
+| OS | File | Install |
+|---|---|---|
+| macOS (Apple silicon) | `Openpardy-<version>-mac-arm64.dmg` | Open the dmg and drag Openpardy to Applications |
+| macOS (Intel) | `Openpardy-<version>-mac-x64.dmg` | Same |
+| Windows | `Openpardy-<version>-win-x64.exe` | Run the installer |
+| Linux | `Openpardy-<version>-linux-x86_64.AppImage` | `chmod +x` it, then run it |
+| Debian, Ubuntu | `Openpardy-<version>-linux-amd64.deb` | `sudo apt install ./Openpardy-<version>-linux-amd64.deb` |
+
+The builds aren't signed yet, so the first launch needs one extra step:
+
+- **macOS:** Control-click Openpardy in Applications, choose **Open**, then **Open** again. If
+  there's no Open button, go to **System Settings › Privacy & Security** and click **Open
+  Anyway** next to the message about Openpardy.
+- **Windows:** when SmartScreen says "Windows protected your PC", click **More info**, then
+  **Run anyway**.
+
+Once installed, double-click a `.openpardy` or `.macpardy` board (or drop it on the app icon)
+to open it. Macpardy boards open as they are; see [`docs/releasing.md`](docs/releasing.md) for
+how the file types are registered on each OS.
 
 ## Requirements
 
@@ -71,7 +97,7 @@ pnpm dev            # run the app with hot reload
 | `pnpm format` / `pnpm format:check` | Prettier: rewrite / check formatting |
 | `pnpm test` | Vitest unit tests |
 | `pnpm test:e2e` | Build, then Playwright against the Electron app |
-| `pnpm dist` | Build an unsigned installer into `dist/`: dmg (macOS), nsis (Windows), AppImage (Linux) |
+| `pnpm dist` | Build an unsigned installer into `dist/`: dmg (macOS), nsis (Windows), AppImage and deb (Linux); see [`docs/releasing.md`](docs/releasing.md) |
 | `pnpm import:strings <Localizable.xcstrings>` | Merge Macpardy's strings into `locales/en.json` (keys kept, `{0}` placeholders, Openpardy names) |
 | `pnpm import:colors <Assets.xcassets>` | Regenerate Macpardy's color sets in `src/renderer/theme/tokens.css` |
 
@@ -84,8 +110,8 @@ pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm test:e2e
 CI runs the same steps on macOS, Windows and Linux for every pull request and attaches the
 installers to the run.
 
-Builds are unsigned for now. On macOS, the first time you open the app, right-click it and
-choose **Open**. On Windows, choose **More info › Run anyway** in SmartScreen.
+Releases are cut by hand with the **Release** workflow; see
+[`docs/releasing.md`](docs/releasing.md).
 
 ## Project layout
 
@@ -153,6 +179,7 @@ In the board editor:
 - [`docs/buzzer-protocol.md`](docs/buzzer-protocol.md): the built-in buzzer server, the vendored phone page and the host protocol
 - [`docs/self-hosting.md`](docs/self-hosting.md): connecting to a self-hosted buzzer server
 - [`docs/board-format.md`](docs/board-format.md), [`docs/csv-import.md`](docs/csv-import.md): board files and CSV import
+- [`docs/releasing.md`](docs/releasing.md): building installers, file associations, cutting a release
 - [Macpardy docs](https://github.com/liljimmyk99/Macpardy/tree/master/docs): the reference
   behaviour until Openpardy's own docs are written
 

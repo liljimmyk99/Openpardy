@@ -31,6 +31,7 @@ and match them unless `PORTING.md` says otherwise.
 | [`docs/board-format.md`](docs/board-format.md), [`docs/csv-import.md`](docs/csv-import.md) | Touching board files, images, the auto-save, recent boards or CSV import |
 | [`docs/buzzer-protocol.md`](docs/buzzer-protocol.md), then `../Macpardy/docs/buzzer-protocol.md` | Touching the buzzer server, `buzzer.html`, or any WebSocket message |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | Changing buzzer log lines, the join address rule or anything a host would debug |
+| [`docs/releasing.md`](docs/releasing.md) | Touching `electron-builder.yml`, the icon, file associations or the CI / Release workflows |
 | `../Macpardy/docs/sounds.md` | Touching sound effects or music |
 | [`docs/self-hosting.md`](docs/self-hosting.md), `../Macpardy-Buzzer-Server/README.md` | Touching the external server mode, the host token, or running the server for integration tests (`tests/e2e/externalServer.spec.ts`) |
 
@@ -236,4 +237,4 @@ Macpardy and its server. When changing a board, snapshot or message type:
   convention changes.
 - Don't commit generated or build output (`out/`, `dist/`, `node_modules/`, coverage).
 - Releases: bump `version` in `package.json` in its own PR, merge, then run the **Release**
-  workflow on `master` by hand. Don't create release tags by hand.
+  workflow on `master` by hand (`docs/releasing.md`). Don't create release tags by hand.

@@ -125,12 +125,12 @@ openpardy/
 ├── package.json, pnpm-lock.yaml
 ├── electron.vite.config.ts        main / preload / renderer builds
 ├── electron-builder.yml           dmg, nsis, AppImage/deb; file associations
+├── build/icon.png                 app icon (Macpardy's artwork), also used for board files
 ├── tsconfig.{base,core,node,web}.json
 ├── eslint.config.js               includes the architecture and logging guardrails
 ├── vitest.config.ts, playwright.config.ts
 ├── locales/en.json                all UI strings (imported from Localizable.xcstrings)
 ├── resources/
-│   ├── icons/                     app + document icons (from Macpardy-icon.svg)
 │   ├── sounds/*.wav               copied from Macpardy, same names
 │   ├── games/*.json               built-in games, same format
 │   └── buzzer/buzzer.html         vendored from Macpardy-Buzzer-Server (pinned tag + sha256)
@@ -676,6 +676,15 @@ logs (asserted by a log-capture test).
 - Port docs: README, features, architecture (this structure), board format, CSV import,
   sounds, buzzer protocol (pointer + Openpardy deltas), troubleshooting per OS.
 - Decide on signing/notarization (D9).
+
+Packaging done in #10: `build/icon.png` (Macpardy's artwork) for every OS, a `.deb` next to the
+AppImage, `.openpardy` (owner) and `.macpardy` (alternate) associations with macOS UTI
+declarations and Linux MIME types, About showing the version, and
+`.github/workflows/release.yml`. The issue asked for a release on a pushed tag; the workflow is
+started by hand on `master` and creates the tag itself instead, as Macpardy's does and
+AGENTS.md requires. macOS ships two dmgs (arm64 and x64, each built on its own runner, since
+sharp's binary is per architecture). Builds stay unsigned (D9); `docs/releasing.md` has the
+open-anyway steps.
 
 ## 8. Parity checklist
 
