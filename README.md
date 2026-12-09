@@ -21,8 +21,8 @@ backend, no internet needed.
 > CSV), then host a game on the Control and Display windows, with teams buzzing in from their
 > phones over your Wi-Fi or through a self-hosted buzzer server. Sound effects, board music and
 > Display animations play as in Macpardy, Settings has its Sound, Game and Buzzers tabs, and
-> the File, Edit, Game, Window and Help menus and the Keyboard Shortcuts window are in. The Logs
-> window arrives next; see [`PORTING.md`](PORTING.md) for the plan and the parity checklist.
+> the File, Edit, Game, Window and Help menus, the Keyboard Shortcuts window and the Logs window
+> (with Export Logs…) are in; see [`PORTING.md`](PORTING.md) for the plan and the parity checklist.
 
 ### Phone buzzers
 
@@ -116,7 +116,7 @@ menu greys out items that don't apply.
 | ⌘O / Ctrl+O | File ▸ Import Board… (then Play or Edit); **Open Recent** lists the last 10 boards |
 | ⌘, / Ctrl+, | Settings (Sound, Game, Buzzers); Edit ▸ Settings… on Windows and Linux |
 | ⌘/ / Ctrl+/ | Keyboard Shortcuts window |
-| ⌥⌘L / Ctrl+Alt+L | Help ▸ Show Logs (listed, but off until the Logs window lands) |
+| ⌥⌘L / Ctrl+Alt+L | Help ▸ Show Logs |
 | Arrow keys | Board: move the highlight (shown on the Display too) |
 | Return / Space | Board: open the highlighted clue |
 | ⌘B / Ctrl+B | Return to Board |

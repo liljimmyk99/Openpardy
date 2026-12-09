@@ -100,8 +100,6 @@ export interface MenuModelInput {
    * lists the windows in its own Window menu, as it does for Macpardy.
    */
   readonly windows: readonly WindowEntry[]
-  /** Help ▸ Show Logs is listed but off until the Logs window exists (#9). */
-  readonly logsAvailable: boolean
 }
 
 export interface UndoMenuState {
@@ -335,7 +333,7 @@ export function buildMenuModel(input: MenuModelInput): MenuSpec[] {
         'help.showLogs',
         t('menu.help.show_logs'),
         { type: 'showLogs' },
-        { enabled: input.logsAvailable, shortcut: 'showLogs' },
+        { shortcut: 'showLogs' },
       ),
     ],
   })

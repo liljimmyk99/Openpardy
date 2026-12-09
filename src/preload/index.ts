@@ -10,6 +10,9 @@ import {
   type EditorLoad,
   type EditorOpenResult,
   type EditorSaveResult,
+  type LogLine,
+  type LogRunView,
+  type LogsExportResult,
   type PlayFileResult,
 } from '../shared/ipc'
 
@@ -112,6 +115,20 @@ const api: OpenpardyApi = {
     answer(answer) {
       ipcRenderer.send(IpcChannel.boardOpenAnswer, answer)
     },
+  },
+  logs: {
+    open() {
+      ipcRenderer.send(IpcChannel.openLogs)
+    },
+    subscribe(listener) {
+      const remove = listen(IpcChannel.logsView, listener)
+      ipcRenderer.send(IpcChannel.logsSubscribe)
+      return remove
+    },
+    listRuns: () => ipcRenderer.invoke(IpcChannel.logsListRuns) as Promise<readonly LogRunView[]>,
+    readRun: (fileName) =>
+      ipcRenderer.invoke(IpcChannel.logsReadRun, fileName) as Promise<readonly LogLine[]>,
+    exportLogs: () => ipcRenderer.invoke(IpcChannel.logsExport) as Promise<LogsExportResult>,
   },
   log(entry) {
     ipcRenderer.send(IpcChannel.log, entry)

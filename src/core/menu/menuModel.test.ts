@@ -21,7 +21,6 @@ const input = (overrides: Partial<MenuModelInput> = {}): MenuModelInput => ({
   recentFileNames: [],
   undo: { canUndo: false, canRedo: false },
   windows: [],
-  logsAvailable: false,
   ...overrides,
 })
 
@@ -179,12 +178,12 @@ describe('buildMenuModel', () => {
     expect(findMenuItem(menus, 'window.focus.0')).toBeUndefined()
   })
 
-  it('offers Show Walkthrough only on the launch screen and Show Logs only when it exists', () => {
+  it('offers Show Walkthrough only on the launch screen and Show Logs always', () => {
     expect(enabled(buildMenuModel(input()), 'help.showWalkthrough')).toBe(false)
     expect(
       enabled(buildMenuModel(input({ walkthroughAvailable: true })), 'help.showWalkthrough'),
     ).toBe(true)
-    expect(enabled(buildMenuModel(input()), 'help.showLogs')).toBe(false)
+    expect(enabled(buildMenuModel(input()), 'help.showLogs')).toBe(true)
     expect(enabled(buildMenuModel(input()), 'help.keyboardShortcuts')).toBe(true)
   })
 

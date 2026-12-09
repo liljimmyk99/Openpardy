@@ -147,7 +147,6 @@ export function installAppMenu(deps: AppMenuDeps): AppMenu {
       recentFileNames: recents.paths.map((entry) => ({ path: entry, name: path.basename(entry) })),
       undo: undoState(),
       windows: windowEntries(),
-      logsAvailable: false,
     }
   }
 
@@ -215,7 +214,7 @@ export function installAppMenu(deps: AppMenuDeps): AppMenu {
         windows.show('shortcuts')
         return
       case 'showLogs':
-        // The Logs window comes with #9; the item stays disabled until then.
+        windows.show('logs')
         return
     }
   }

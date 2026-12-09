@@ -48,6 +48,8 @@
   --font-launch-title: 900 88px var(--font-family-base);
   --font-launch-tile-icon: 600 40px var(--font-family-base);
   --font-shortcut: 600 12px var(--font-family-mono);
+  --font-log-meta: 500 11px var(--font-family-mono);
+  --font-log-message: 400 12px var(--font-family-mono);
   /* SwiftUI text styles used alongside them (macOS sizes). */
   --font-large-title: 400 26px var(--font-family-base);
   --font-title1: 400 22px var(--font-family-base);
