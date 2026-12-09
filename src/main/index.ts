@@ -1,5 +1,7 @@
 import { randomInt } from 'node:crypto'
-import { access, constants, readFile } from 'node:fs/promises'
+import { access, constants, readFile, writeFile } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 import { app, clipboard, dialog, powerSaveBlocker, safeStorage, session } from 'electron'
 import { boardPathFromArgv, OPENABLE_BOARD_EXTENSIONS } from '../core/board/openableBoard'
 import { SettingsKey } from '../core/settings/appSettings'
@@ -22,6 +24,9 @@ import { registerEditorIpc } from './ipc/registerEditorIpc'
 import { registerIpc } from './ipc/registerIpc'
 import { installAppMenu, type AppMenu } from './menu/applicationMenu'
 import { AppLogger, setLogSink, stdoutSink } from './logging/AppLogger'
+import { LogCenter } from './logging/LogCenter'
+import { LogFileStore } from './logging/LogFileStore'
+import { LogsHost } from './logging/LogsHost'
 import { isKeystoreBacked, SafeStorageHostTokenStore } from './persistence/HostTokenStore'
 import { SaveStore } from './persistence/SaveStore'
 import { SettingsStore } from './persistence/SettingsStore'
@@ -53,12 +58,49 @@ if (userDataOverride !== undefined && userDataOverride !== '') {
   app.setPath('userData', userDataOverride)
 }
 
+/** `macOS 15.3`, `Windows 10.0.22631 (Windows 11 Pro)`, `Linux 6.8.0 (#1 SMP …)`. */
+function osDescription(): string {
+  switch (process.platform) {
+    case 'darwin':
+      return `macOS ${process.getSystemVersion()}`
+    case 'win32':
+      return `Windows ${os.release()} (${os.version()})`
+    default:
+      return `Linux ${os.release()} (${os.version()})`
+  }
+}
+
+const machineDescription = (): string => `${os.arch()}, ${os.cpus()[0]?.model.trim() ?? 'unknown'}`
+
+/** Minutes local time is ahead of UTC at that moment, for the text logs and export name. */
+const localUtcOffset = (at: number): number => -new Date(at).getTimezoneOffset()
+
 async function launch(): Promise<void> {
-  setLogSink(stdoutSink)
-  AppLogger.control.info(`app: Openpardy ${app.getVersion()} launched`)
+  const userData = app.getPath('userData')
+  // Logging first, so every later line reaches the Logs window and this launch's log file.
+  const logStore = new LogFileStore({
+    directory: path.join(userData, 'Logs'),
+    launchedAt: systemClock.now(),
+    scheduler: systemScheduler,
+    newId: uuid,
+  })
+  const logCenter = new LogCenter({
+    newId: uuid,
+    scheduler: systemScheduler,
+    persist: (entries) => {
+      logStore.append(entries)
+    },
+  })
+  setLogSink((entry) => {
+    logCenter.submit(entry)
+    stdoutSink(entry)
+  })
+  void logStore.start()
+  const appDescription = `Openpardy ${app.getVersion()}`
+  AppLogger.control.info(`${appDescription} launched on ${osDescription()}`)
+  AppLogger.control.app(`launch ${appDescription} ${osDescription()} ${machineDescription()}`)
   denyAllPermissions(session.defaultSession)
 
-  const userData = app.getPath('userData')
   const settings = await SettingsStore.open({ baseDirectory: userData })
   const recents = await RecentBoards.create(fileRecentsStorage(userData), { os: electronOsRecents })
   const loadDeps = { t, newId: uuid }
@@ -198,7 +240,51 @@ async function launch(): Promise<void> {
       windows.show('control').webContents.send(IpcChannel.boardOpenPrompt, prompt)
     },
   })
-  registerIpc({ host, settingsHost, windows, recents, builtInGames, loadDeps, coordinator })
+  const logsHost = new LogsHost({
+    store: logStore,
+    clock: systemClock,
+    offset: localUtcOffset,
+    systemInfo: () => {
+      const view = host.view()
+      return {
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        appVersion: app.getVersion(),
+        os: osDescription(),
+        machine: machineDescription(),
+        buzzerPort: buzzerSettings.port(),
+        serverRunning: buzzer.isRunning,
+        joinedPhones: buzzer.connectedCount,
+        teamCount: view.game.game.teams.length,
+        addresses: currentAddresses(),
+      }
+    },
+    chooseSavePath: async (defaultName) => {
+      const options = {
+        defaultPath: defaultName,
+        // Shown on macOS only; the Logs window says the same next to the button elsewhere.
+        message: t('logs.export.privacy_note'),
+        filters: [{ name: 'Zip', extensions: ['zip'] }],
+      }
+      const owner = windows.isOpen('logs') ? windows.show('logs') : undefined
+      const result = owner
+        ? await dialog.showSaveDialog(owner, options)
+        : await dialog.showSaveDialog(options)
+      return result.canceled ? undefined : result.filePath
+    },
+    writeFile: (filePath, data) => writeFile(filePath, data),
+    log: AppLogger.database,
+  })
+  registerIpc({
+    host,
+    settingsHost,
+    windows,
+    recents,
+    builtInGames,
+    loadDeps,
+    coordinator,
+    logCenter,
+    logsHost,
+  })
 
   // Unsaved edits in the editor ask first. Then tell phones the game ended before quitting, so
   // they don't wait for a host that's gone.
@@ -211,9 +297,19 @@ async function launch(): Promise<void> {
     }
     event.preventDefault()
     shutDown = true
-    void host.shutdown().finally(() => {
-      app.quit()
-    })
+    AppLogger.control.info('Openpardy quitting')
+    void host
+      .shutdown()
+      .finally(() =>
+        // Write the last lines, but never hold up quitting for more than half a second.
+        Promise.race([
+          logStore.flush(),
+          new Promise<void>((resolve) => systemScheduler.schedule(500, resolve)),
+        ]),
+      )
+      .finally(() => {
+        app.quit()
+      })
   })
 
   await host.start()

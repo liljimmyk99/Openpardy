@@ -21,6 +21,10 @@ import type {
   AppView,
   BuiltInGameItem,
   PlayFileResult,
+  LogLine,
+  LogRunView,
+  LogsExportResult,
+  LogsUpdate,
   RendererLogEntry,
   SettingsIntent,
   SettingsView,
@@ -92,6 +96,17 @@ export interface OpenpardyApi {
     /** Control: calls `listener` with each question about a board being opened. */
     subscribe(listener: (prompt: BoardOpenPrompt) => void): () => void
     answer(answer: BoardOpenAnswer): void
+  }
+  readonly logs: {
+    /** Opens the Logs window, or brings it forward. */
+    open(): void
+    /** Logs window: calls `listener` with a snapshot of the live log, then each new batch. */
+    subscribe(listener: (update: LogsUpdate) => void): () => void
+    /** Earlier launches' logs, newest first (this launch left out). */
+    listRuns(): Promise<readonly LogRunView[]>
+    readRun(fileName: string): Promise<readonly LogLine[]>
+    /** Builds the zip and shows the save panel. */
+    exportLogs(): Promise<LogsExportResult>
   }
   log(entry: RendererLogEntry): void
 }

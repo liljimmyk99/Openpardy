@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { formatShortcut } from '../../../../../../core/shortcuts/formatter'
 import type { Team } from '../../../../../../core/model/team'
 import type { AppView, BuzzerView } from '../../../../../../shared/ipc'
@@ -80,7 +80,6 @@ export function BuzzerStatusButton({
 
 function BuzzerPopover({ view }: { readonly view: AppView }) {
   const { buzzer, availability } = view
-  const [showLogsNote, setShowLogsNote] = useState(false)
   const canShowJoinScreen = availability.canShowJoinScreen
   const shown = buzzer.isJoinScreenOnDisplay
   return (
@@ -121,12 +120,13 @@ function BuzzerPopover({ view }: { readonly view: AppView }) {
       </div>
       <p className={styles['note']}>{t('control.buzzer.popover.remove_note')}</p>
       <div className={styles['footer']}>
-        {/* Why a phone dropped is in the logs; the Logs window comes with #9. */}
+        {/* Why a phone dropped is in the logs. */}
         <LoggedButton
           location="Buzzers popover › View logs"
           className={`${buttons['button']} ${buttons['borderless']}`}
+          title={formatShortcut('showLogs', isMac)}
           onClick={() => {
-            setShowLogsNote(true)
+            window.openpardy.logs.open()
           }}
         >
           {t('control.buzzer.popover.view_logs')}
@@ -139,11 +139,6 @@ function BuzzerPopover({ view }: { readonly view: AppView }) {
         >
           {t('control.buzzer.button.settings')}
         </LoggedButton>
-        {showLogsNote && (
-          <p className={styles['caption']} role="status">
-            {t('control.buzzer.popover.view_logs_later')}
-          </p>
-        )}
       </div>
     </section>
   )

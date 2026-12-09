@@ -45,7 +45,7 @@ test('Game menu items enable and disable with the phase', async () => {
     for (const id of GAME_ITEMS) await expectMenuEnabled(app, id, false)
     await expectMenuEnabled(app, 'game.showDisplay', true)
     await expectMenuEnabled(app, 'help.showWalkthrough', true)
-    await expectMenuEnabled(app, 'help.showLogs', false)
+    await expectMenuEnabled(app, 'help.showLogs', true)
 
     await playBuiltInGame(control)
     await expectMenuEnabled(app, 'help.showWalkthrough', false)

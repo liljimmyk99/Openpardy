@@ -75,6 +75,18 @@ export const IpcChannel = {
   boardOpenSubscribe: 'boardOpen:subscribe',
   /** Control → main (send): a `BoardOpenAnswer`. */
   boardOpenAnswer: 'boardOpen:answer',
+  /** window → main (send): open the Logs window, or bring it forward. */
+  openLogs: 'window:openLogs',
+  /** main → Logs window: a `LogsUpdate`, a snapshot on subscribe then appended batches. */
+  logsView: 'logs:view',
+  /** Logs window → main (send): start receiving `LogsUpdate`s. */
+  logsSubscribe: 'logs:subscribe',
+  /** Logs window → main (invoke): the earlier runs, newest first (`LogRunView[]`). */
+  logsListRuns: 'logs:listRuns',
+  /** Logs window → main (invoke): the lines of one earlier run (`LogLine[]`). */
+  logsReadRun: 'logs:readRun',
+  /** Logs window → main (invoke): build and save the export zip; returns a `LogsExportResult`. */
+  logsExport: 'logs:export',
 } as const
 
 /** A summary of the auto-save, for the launch screen's resume banner. */
@@ -210,6 +222,35 @@ export interface RendererLogEntry {
   readonly team?: string
   readonly remote?: string
 }
+
+/** A log line as the Logs window gets it: `id` is unique within its source. */
+export interface LogLine {
+  readonly id: string
+  /** Epoch milliseconds. */
+  readonly at: number
+  readonly level: LogLevel
+  readonly category: LogCategory
+  readonly message: string
+  readonly team?: string
+  readonly remote?: string
+}
+
+/** The live log, pushed to the Logs window. */
+export type LogsUpdate =
+  | { readonly type: 'snapshot'; readonly lines: readonly LogLine[] }
+  | { readonly type: 'append'; readonly lines: readonly LogLine[] }
+
+/** An earlier launch's log file, for the Run picker. */
+export interface LogRunView {
+  readonly fileName: string
+  /** Launch time, epoch milliseconds. */
+  readonly startedAt: number
+}
+
+export type LogsExportResult =
+  | { readonly status: 'saved'; readonly fileName: string }
+  | { readonly status: 'cancelled' }
+  | { readonly status: 'failed'; readonly message: string }
 
 /** What the Control window's sound player should do. */
 export type SoundCommand =

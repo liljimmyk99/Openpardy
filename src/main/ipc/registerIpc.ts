@@ -13,12 +13,15 @@ import { AppLogger } from '../logging/AppLogger'
 import { fileKind, loadGame, splitFileName, type LoadDeps } from '../boards/BoardLoader'
 import type { BoardOpenCoordinator } from '../boards/BoardOpenCoordinator'
 import type { RecentBoards } from '../boards/RecentBoards'
+import type { LogCenter } from '../logging/LogCenter'
+import type { LogsHost } from '../logging/LogsHost'
 import type { WindowManager } from '../windows/WindowManager'
 import { errorText, loadProblemItems } from './loadProblems'
 import {
   parseBoardOpenAnswer,
   parseIntent,
   parseLogEntry,
+  parseLogRunName,
   parseQuestionId,
   parseSettingsIntent,
 } from './schemas'
@@ -31,6 +34,8 @@ export interface IpcDeps {
   readonly builtInGames: () => Promise<readonly BuiltInGameItem[]>
   readonly loadDeps: LoadDeps
   readonly coordinator: BoardOpenCoordinator
+  readonly logCenter: LogCenter
+  readonly logsHost: LogsHost
 }
 
 /** Board files the launch screen's Play picker opens (Macpardy: `.macpardy` and `.json`). */
@@ -44,6 +49,8 @@ export function registerIpc({
   builtInGames,
   loadDeps,
   coordinator,
+  logCenter,
+  logsHost,
 }: IpcDeps): void {
   const subscriptions = new Map<number, () => void>()
 
@@ -107,6 +114,34 @@ export function registerIpc({
   ipcMain.on(IpcChannel.openShortcuts, () => {
     windows.show('shortcuts')
   })
+
+  ipcMain.on(IpcChannel.openLogs, () => {
+    windows.show('logs')
+  })
+
+  // Only the Logs window subscribes; it gets every kept line, then new lines in batches.
+  const logsSubscriptions = new Map<number, () => void>()
+  ipcMain.on(IpcChannel.logsSubscribe, (event) => {
+    const contents = event.sender
+    logsSubscriptions.get(contents.id)?.()
+    const unsubscribe = logCenter.subscribe((update) => {
+      if (!contents.isDestroyed()) contents.send(IpcChannel.logsView, update)
+    })
+    logsSubscriptions.set(contents.id, unsubscribe)
+    contents.once('destroyed', () => {
+      logsSubscriptions.get(contents.id)?.()
+      logsSubscriptions.delete(contents.id)
+    })
+  })
+
+  ipcMain.handle(IpcChannel.logsListRuns, () => logsHost.listRuns())
+
+  ipcMain.handle(IpcChannel.logsReadRun, (_event, payload: unknown) => {
+    const fileName = parseLogRunName(payload)
+    return fileName === undefined ? [] : logsHost.readRun(fileName)
+  })
+
+  ipcMain.handle(IpcChannel.logsExport, () => logsHost.exportLogs())
 
   // A Control window that has just loaded shows the question that's still open.
   ipcMain.on(IpcChannel.boardOpenSubscribe, (event) => {

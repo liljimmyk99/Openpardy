@@ -291,7 +291,7 @@ grace period resume, and the error codes. `client` sends `openpardy/<version>`.
 | `NWPathMonitor` (`NetworkPathSummary`) | `NetworkWatcher`: poll `os.networkInterfaces()` every 5 s and diff | Logs "Mac network changed" as "Network changed" |
 | `getifaddrs` (`LocalNetworkInterfaces`) | `os.networkInterfaces()` with the same preference rules | |
 | `ProcessInfo.beginActivity` (App Nap / idle sleep) | `powerSaveBlocker.start('prevent-app-suspension')` while the server runs | Plus `backgroundThrottling: false` on Control/Display |
-| `os.Logger` + Console.app | stdout (dev) + own JSONL log; no system log | |
+| `os.Logger` + Console.app | stdout + own JSONL log in `<userData>/Logs`; no system log | Run files are `openpardy-<UTC>.jsonl`; `system-info.txt` has `OS:` / `Machine:` instead of `macOS:` / `Mac model:`; the save panel's privacy note shows on macOS only, so the Logs window shows it on Windows and Linux |
 | `AVAudioPlayer` (`SoundPlayer`) | `HTMLAudioElement` in the Control renderer | `currentTime = offset` for the warning |
 | CoreImage QR | `qrcode` → data URL | |
 | ImageIO decode/downscale/re-encode | sharp (+ HEIC, BMP fallbacks) | D6 |
@@ -365,8 +365,8 @@ Nested private types move with their parent unless listed.
 | `Logging/LogRingBuffer` | `core/logging/ringBuffer.ts` |
 | `Logging/LogCenter` | `main/logging/LogCenter.ts` (5,000-line buffer, pushes to the Logs window) |
 | `Logging/LogFileStore`, `LogRun` | `main/logging/LogFileStore.ts` (JSONL per launch, ~1 s flush / 64 KB, 5 MB run cap, prune to 9 runs + 15 MB at launch) |
-| `Logging/LogExporter`, `LogArchiveDocument` | `main/logging/LogExporter.ts` (zip `logs/*.log`, `raw/*.jsonl`, `system-info.txt`) in a worker |
-| `Logging/SystemInfoReport` | `main/logging/SystemInfoReport.ts` (app, OS, machine, port, protocol, IPs, teams) |
+| `Logging/LogExporter`, `LogArchiveDocument` | `main/logging/LogExporter.ts` (zip `logs/*.log`, `raw/*.jsonl`, `system-info.txt`, compressed off the main thread by fflate's async `zip`); JSONL coding, text lines and file names in `core/logging/logLine.ts`; the save flow in `main/logging/LogsHost.ts` |
+| `Logging/SystemInfoReport` | `core/logging/systemInfoReport.ts` (app, OS, machine, port, protocol, IPs, teams); main gathers the values in `index.ts` |
 | `Logging/VerboseLogging` (`LogDescribable`, `LogValue`, `LogLabel`, `LogCapture`) | `core/logging/verbose.ts` (`describe()`, `logLabel()`, `lengthOf`), `core/logging/logger.ts` (`Logger` with `change`/`state`/`tap`/… helpers), `core/logging/captureLogs.ts` (test sink) |
 | `Logging/SettingsChangeLog` | `main/settings/SettingsHost.ts` (logs each change it applies) |
 | `Buzzer/BuzzerState` | `main/buzzer/BuzzerState.ts` (same public API; observable via an event emitter → IPC slice) |
@@ -490,7 +490,7 @@ below are under `renderer/windows/` unless they start with `components/`.
 
 | Swift | Openpardy |
 |---|---|
-| `Logs/LogsView` (+ `+Extension`, `LogRow`) | `logs/LogsWindow.tsx` + `components/LogRow.tsx` (virtualized list) |
+| `Logs/LogsView` (+ `+Extension`, `LogRow`) | `logs/LogsWindow.tsx` + `components/LogRow.tsx`, `components/LogsToolbar.tsx` (rows use `content-visibility: auto` instead of a virtualization library); live lines from `hooks/useLogs.ts` |
 | `Logs/LogsView/Models/LogFilter` (+ `LogSource`) | `core/logging/logFilter.ts` |
 | `Settings/SettingsView` | `settings/SettingsWindow.tsx` (tabs) |
 | `SoundSettingsPane`, `GameSettingsPane` (+ `TeamNameField`) | `settings/sound/SoundSettingsPane.tsx`, `settings/game/GameSettingsPane.tsx` (+ `components/TeamNameField.tsx`); the Display switch is a section of the Game tab, as in Macpardy |
@@ -769,11 +769,11 @@ one is possible.
 - [x] Every stored value clamped on read; every change logged as `state: AppSettings.<name>: old → new`
 
 ### Logs
-- [ ] Help ▸ Show Logs (⌥⌘L / Ctrl+Alt+L) and from Buzzers popover; opens on All, Info+
-- [ ] Run picker (live + earlier launches), category, level, team, search; selectable text; follow latest / Jump to Latest
-- [ ] One JSONL file per launch, 5 MB cap, keep 10 runs / 20 MB
-- [ ] Export Logs… zip (`logs/*.log`, `raw/*.jsonl`, `system-info.txt`) with privacy note
-- [ ] Verbose `.debug` lines with prefixes `tap:`, `menu:`, `shortcut:`, `nav:`, `app:`, `state:`, `phone:`; no clue/answer/editor text/Final answers/PIN/token ever (tested)
+- [x] Help ▸ Show Logs (⌥⌘L / Ctrl+Alt+L) and from Buzzers popover; opens on All, Info+
+- [x] Run picker (live + earlier launches), category, level, team, search; selectable text; follow latest / Jump to Latest
+- [x] One JSONL file per launch, 5 MB cap, keep 10 runs / 20 MB
+- [x] Export Logs… zip (`logs/*.log`, `raw/*.jsonl`, `system-info.txt`) with privacy note
+- [x] Verbose `.debug` lines with prefixes `tap:`, `menu:`, `shortcut:`, `nav:`, `app:`, `state:`, `phone:`; no clue/answer/editor text/Final answers/PIN/token ever (tested)
 - [ ] Log volume for a scripted 4-team game within the same order as Macpardy (~1,700 lines)
 
 ### Keyboard shortcuts and help

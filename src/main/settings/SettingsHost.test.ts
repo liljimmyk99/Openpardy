@@ -62,6 +62,20 @@ describe('SettingsHost', () => {
     expect(host.view().buzzers.hasSavedToken).toBe(false)
   })
 
+  // Port of SettingsChangeLogTests.testChangedSettingsAreLoggedOldToNew.
+  it('logs each changed setting old to new, and nothing for an unchanged one', async () => {
+    const { host } = await setup()
+    const log = await captureLogsAsync(async () => {
+      await host.dispatch({ type: 'setQuestionTimerSeconds', seconds: 20 })
+      await host.dispatch({ type: 'setBuzzersEnabled', enabled: false })
+      await host.dispatch({ type: 'setBuzzersEnabled', enabled: false })
+    })
+    expect(log.messages.filter((message) => message.startsWith('state: AppSettings.'))).toEqual([
+      'state: AppSettings.questionTimerSeconds: 15 → 20',
+      'state: AppSettings.buzzersEnabled: true → false',
+    ])
+  })
+
   // Port of AppSettingsTests.testSettingsChangeLogShowsTheHostButNeverTheToken.
   it('logs the server host and mode but never the token or the address path', async () => {
     const { host } = await setup()

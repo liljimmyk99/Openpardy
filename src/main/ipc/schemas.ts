@@ -3,6 +3,7 @@
  * payload that doesn't parse is dropped and logged, never acted on.
  */
 import { z } from 'zod'
+import { runDateFromFileName } from '../../core/logging/logLine'
 import { LOG_LEVELS, type LogCategory } from '../../core/logging/logEntry'
 import { CATEGORIES_PER_ROUND, CLUES_PER_CATEGORY } from '../../core/board/boardDraft'
 import { MAX_IMAGE_ENTRY_BYTES } from '../boards/BoardPackage'
@@ -142,6 +143,13 @@ const logEntrySchema = z.object({
 export function parseLogEntry(payload: unknown): RendererLogEntry | undefined {
   const result = logEntrySchema.safeParse(payload)
   return result.success ? (result.data as RendererLogEntry) : undefined
+}
+
+/** A run file name for `logs:readRun`: only names of run files, so nothing else can be read. */
+export function parseLogRunName(payload: unknown): string | undefined {
+  const result = z.string().max(200).safeParse(payload)
+  if (!result.success) return undefined
+  return runDateFromFileName(result.data) === undefined ? undefined : result.data
 }
 
 /** A question id for `game:questionImage`. */

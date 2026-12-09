@@ -2,8 +2,8 @@
 // Display (⌘D) and reused after that. Closing Control quits the app, as in Macpardy; closing
 // Display just closes it. Settings opens with ⌘, (Ctrl+,) or from the Buzzers popover. The board
 // editor opens from New Board / Edit Board; its unsaved-changes guard is installed by
-// `registerEditorIpc`. Keyboard Shortcuts opens with ⌘/ (Ctrl+/) or the toolbar button. The
-// logs window joins in #9. The Window menu and the macOS Dock menu list these windows, so every
+// `registerEditorIpc`. Keyboard Shortcuts opens with ⌘/ (Ctrl+/) or the toolbar button. Logs
+// opens from Help ▸ Show Logs (⌥⌘L) or the Buzzers popover. The Window menu and the macOS Dock menu list these windows, so every
 // open, close, focus, minimize and restore is reported through `onWindowsChanged`.
 
 import { app, BrowserWindow, screen } from 'electron'
@@ -12,7 +12,7 @@ import { AppLogger } from '../logging/AppLogger'
 import { loadRoute, preloadPath } from './loadRoute'
 import { secureWebPreferences } from './webPreferences'
 
-export type WindowKind = 'control' | 'display' | 'settings' | 'editor' | 'shortcuts'
+export type WindowKind = 'control' | 'display' | 'settings' | 'editor' | 'shortcuts' | 'logs'
 
 interface WindowSpec {
   readonly width: number
@@ -58,6 +58,8 @@ const SPECS: Record<WindowKind, WindowSpec> = {
     fullscreenable: false,
     resizable: false,
   },
+  // Macpardy's Logs window: 1000 × 640 by default, at least 760 × 360.
+  logs: { width: 1000, height: 640, minWidth: 760, minHeight: 360, title: t('logs.window.title') },
 }
 
 /** Called on a window's `close`; call `event.preventDefault()` to keep it open. */

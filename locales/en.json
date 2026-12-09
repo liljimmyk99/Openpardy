@@ -68,7 +68,6 @@
   "control.buzzer.popover.remove_note": "Removing a phone keeps the team and its score. The phone can rejoin with the Game PIN.",
   "control.buzzer.popover.show_join_screen": "Show Join Screen on Display",
   "control.buzzer.popover.view_logs": "View Logs",
-  "control.buzzer.popover.view_logs_later": "The Logs window comes in a later version. For now, logs are printed to the terminal that started Openpardy.",
   "control.buzzer.reconnecting": "Reconnecting to the buzzer server…",
   "control.buzzer.retry": "Restart Buzzers",
   "control.buzzer.team.connected": "Phone connected",

@@ -1,5 +1,26 @@
 # Troubleshooting
 
+## Reading and sending the logs
+
+**Help ▸ Show Logs** (⌥⌘L on macOS, Ctrl+Alt+L on Windows and Linux) or **View Logs** in the
+Buzzers popover opens the Logs window. It shows this launch's lines live, Info and above; pick
+**Debug** under Minimum Level to see every tap, menu command and state change. The Run picker
+opens an earlier launch, and the Team picker and search narrow the list to one phone.
+
+Each launch writes one file, `openpardy-<launch time>.jsonl`, to the `Logs` folder in the
+app's data folder:
+
+- macOS: `~/Library/Application Support/Openpardy/Logs`
+- Windows: `%APPDATA%\Openpardy\Logs`
+- Linux: `~/.config/Openpardy/Logs`
+
+A file stops at 5 MB, and the app keeps the last 10 launches (20 MB at most). **Export Logs…**
+in the Logs window saves a `.zip` with a readable `.log` and the raw `.jsonl` for every kept
+launch, plus `system-info.txt` (app and OS version, buzzer port, local IP addresses). The
+export contains team names, local IP addresses and phone browser info, never clue or answer
+text, the Game PIN or the host token. Nothing is uploaded: send the zip yourself if you want
+help.
+
 ## A phone can't open the buzzer page
 
 The phone opens `http://<computer's IP>:<port>` (default port **8472**). The page and the
