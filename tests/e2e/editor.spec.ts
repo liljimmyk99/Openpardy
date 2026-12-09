@@ -2,7 +2,13 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { closeEditorWindow, skipWalkthrough, stubOpenDialog, stubSaveDialog } from './flows'
+import {
+  clickToClose,
+  closeEditorWindow,
+  skipWalkthrough,
+  stubOpenDialog,
+  stubSaveDialog,
+} from './flows'
 import { launchApp } from './launch'
 
 /** A 1×1 PNG. */
@@ -83,9 +89,7 @@ test('builds a new board, undoes an edit, saves it and plays it', async () => {
     expect(bytes.subarray(0, 2).toString('latin1')).toBe('PK')
     expect(bytes.toString('latin1')).toContain('images/')
 
-    const closed = editor.waitForEvent('close')
-    await saved.getByRole('button', { name: 'Play Now' }).click()
-    await closed
+    await clickToClose(editor, saved.getByRole('button', { name: 'Play Now' }))
     await expect(control.locator('[data-phase="setup"]')).toBeAttached()
   } finally {
     await app.close()
@@ -127,9 +131,7 @@ test('edits a built-in copy and asks before closing with unsaved changes', async
     await expect(title).toHaveValue('Classic Game 1')
     await title.fill('Changed again')
     await closeEditorWindow(app)
-    const closed = editor.waitForEvent('close')
-    await editor.getByRole('button', { name: 'Don’t Save' }).click()
-    await closed
+    await clickToClose(editor, editor.getByRole('button', { name: 'Don’t Save' }))
   } finally {
     await app.close()
   }
@@ -155,9 +157,7 @@ test('saves an edited built-in as JSON named after the copy', async () => {
     expect(json.title).toBe('Classic Game 1')
     expect(json.boards).toHaveLength(3)
 
-    const closed = editor.waitForEvent('close')
-    await saved.getByRole('button', { name: 'Not Now' }).click()
-    await closed
+    await clickToClose(editor, saved.getByRole('button', { name: 'Not Now' }))
   } finally {
     await app.close()
   }
@@ -232,6 +232,6 @@ test('quitting with unsaved edits asks first', async () => {
     })
   })
   await quit()
-  await prompt.getByRole('button', { name: 'Don’t Save' }).click()
+  await clickToClose(editor, prompt.getByRole('button', { name: 'Don’t Save' }))
   await exited
 })

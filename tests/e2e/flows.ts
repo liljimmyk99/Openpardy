@@ -1,5 +1,5 @@
 // Steps shared by the e2e specs.
-import { expect, type ElectronApplication, type Page } from '@playwright/test'
+import { expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 
 /** Closes the first-run walkthrough, which a fresh user-data folder always shows. */
 export async function skipWalkthrough(control: Page): Promise<void> {
@@ -43,4 +43,17 @@ export async function closeEditorWindow(app: ElectronApplication): Promise<void>
       .find((window) => window.getTitle() === 'Create Openpardy Game')
       ?.close()
   })
+}
+
+/**
+ * Clicks a button that closes its own window and waits for the window to go. The click can
+ * reject with "Target page… has been closed" when the window goes before Playwright finishes
+ * the click (Linux does this), which is the expected outcome here.
+ */
+export async function clickToClose(page: Page, button: Locator): Promise<void> {
+  const closed = page.isClosed() ? Promise.resolve() : page.waitForEvent('close')
+  await button.click().catch((error: unknown) => {
+    if (!page.isClosed()) throw error
+  })
+  await closed
 }
