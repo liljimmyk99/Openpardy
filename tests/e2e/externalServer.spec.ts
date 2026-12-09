@@ -28,6 +28,21 @@ test('hosts a game through a self-hosted buzzer server', async () => {
     const settingsPromise = app.waitForEvent('window')
     await control.keyboard.press(process.platform === 'darwin' ? 'Meta+Comma' : 'Control+Comma')
     const settings = await settingsPromise
+    // TEMP: what async safeStorage does inside the app.
+    console.log(
+      'Keystore:',
+      await app.evaluate(async ({ safeStorage }) => {
+        const out: Record<string, string> = {
+          available: String(await safeStorage.isAsyncEncryptionAvailable()),
+        }
+        try {
+          out['prefix'] = (await safeStorage.encryptStringAsync('probe')).subarray(0, 3).toString()
+        } catch (error) {
+          out['error'] = String(error)
+        }
+        return JSON.stringify(out)
+      }),
+    )
     await settings.getByLabel('External server (phones anywhere)').check()
     const address = settings.getByLabel('Server address')
     await address.fill(serverUrl)

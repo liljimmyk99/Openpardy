@@ -64,7 +64,11 @@ export class SafeStorageHostTokenStore implements HostTokenStore {
     readonly cipher: TokenCipher
   }): Promise<SafeStorageHostTokenStore> {
     const file = path.join(options.baseDirectory, HOST_TOKEN_FILE_NAME)
-    const canSave = await options.cipher.isAvailable().catch(() => false)
+    const canSave = await options.cipher.isAvailable().catch((error: unknown) => {
+      AppLogger.buzzer.warning(`Host token keystore check failed: ${String(error)}`)
+      return false
+    })
+    if (!canSave) AppLogger.buzzer.notice('Host token cannot be saved: no OS keystore available')
     let token: string | undefined
     let shouldReEncrypt = false
     try {
