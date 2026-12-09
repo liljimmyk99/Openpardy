@@ -14,6 +14,8 @@ import { qrDataUrl } from './buzzer/qr'
 import { RemoteBackend } from './buzzer/RemoteBackend'
 import { GameHost } from './game/GameHost'
 import { t } from './i18n'
+import { EditorSession } from './boards/EditorSession'
+import { registerEditorIpc } from './ipc/registerEditorIpc'
 import { registerIpc } from './ipc/registerIpc'
 import { AppLogger, setLogSink, stdoutSink } from './logging/AppLogger'
 import { isKeystoreBacked, SafeStorageHostTokenStore } from './persistence/HostTokenStore'
@@ -135,10 +137,26 @@ async function launch(): Promise<void> {
     if (key === SettingsKey.buzzersEnabled) void host.buzzersEnabledChanged()
   })
 
-  // Tell phones the game ended before quitting, so they don't wait for a host that's gone.
+  registerIpc({ host, settingsHost, windows, recents, builtInGames, loadDeps })
+  const editor = registerEditorIpc({
+    host,
+    windows,
+    recents,
+    session: new EditorSession(AppLogger.control),
+    loadDeps,
+    gamesDirectory,
+    builtInGames,
+  })
+
+  // Unsaved edits in the editor ask first. Then tell phones the game ended before quitting, so
+  // they don't wait for a host that's gone.
   let shutDown = false
   app.on('before-quit', (event) => {
     if (shutDown) return
+    if (editor.interceptQuit()) {
+      event.preventDefault()
+      return
+    }
     event.preventDefault()
     shutDown = true
     void host.shutdown().finally(() => {
@@ -146,7 +164,6 @@ async function launch(): Promise<void> {
     })
   })
 
-  registerIpc({ host, settingsHost, windows, recents, builtInGames, loadDeps })
   await host.start()
   windows.show('control')
 }

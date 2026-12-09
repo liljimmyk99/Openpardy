@@ -15,18 +15,32 @@ export function isEditable(target: EventTarget | null): boolean {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
 }
 
-export function useShortcuts(handlers: ShortcutHandlers): void {
+export interface ShortcutOptions {
+  /**
+   * Shortcuts that also fire while typing in a field (the editor's ⌘S, ⌘Z and ⇧⌘Z). They take
+   * the key from the field, so the field's own text undo doesn't run as well.
+   */
+  readonly inEditable?: readonly AppShortcut[]
+}
+
+export function useShortcuts(handlers: ShortcutHandlers, options: ShortcutOptions = {}): void {
   const logger = useLog()
+  const inEditable = useRef(options.inEditable ?? [])
+  useEffect(() => {
+    inEditable.current = options.inEditable ?? []
+  })
   const latest = useRef(handlers)
   useEffect(() => {
     latest.current = handlers
   })
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || isEditable(event.target)) return
+      if (event.defaultPrevented) return
+      const typing = isEditable(event.target)
       for (const id of ALL_SHORTCUTS) {
         const handler = latest.current[id]
         if (handler === undefined || !matchesShortcut(id, event, isMac)) continue
+        if (typing && !inEditable.current.includes(id)) continue
         event.preventDefault()
         logger.shortcut(formatShortcut(id, isMac), id)
         handler()

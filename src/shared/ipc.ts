@@ -5,6 +5,7 @@
  * State flows one way. Main owns the game and sends the whole `AppView` to every window on each
  * change; windows send `AppIntent`s and never keep a copy of game state.
  */
+import type { BoardDraft } from '../core/board/boardDraft'
 import type { CommandAvailability } from '../core/game/commandAvailability'
 import type { GameStoreState, ScoreReason } from '../core/game/gameStore'
 import type { LogCategory, LogLevel } from '../core/logging/logEntry'
@@ -36,6 +37,32 @@ export const IpcChannel = {
   settingsIntent: 'settings:intent',
   /** window → main (send): open the Settings window, or bring it forward. */
   openSettings: 'window:openSettings',
+  /** Control → main (invoke): an `EditorOpenRequest`; returns an `EditorOpenResult`. */
+  editorOpen: 'editor:open',
+  /** editor → main (invoke): the queued `EditorLoad`, or undefined. */
+  editorTakePending: 'editor:takePending',
+  /** main → editor: a board was queued while the editor is open; take it. */
+  editorLoadQueued: 'editor:loadQueued',
+  /** editor → main (send): whether the editor has unsaved edits. */
+  editorSetDirty: 'editor:setDirty',
+  /** editor → main (invoke): pick and import a picture; returns an `EditorImageResult`. */
+  editorPickImage: 'editor:pickImage',
+  /** editor → main (invoke): an `EditorSaveRequest`; returns an `EditorSaveResult`. */
+  editorSave: 'editor:save',
+  /** editor → main (send): start the game just saved, then close the editor. */
+  editorPlayNow: 'editor:playNow',
+  /** editor → main (send): close the editor window (after Not Now). */
+  editorClose: 'editor:close',
+  /** main → editor: an `EditorCloseReason`; the user tried to close or quit with unsaved edits. */
+  editorCloseRequest: 'editor:closeRequest',
+  /** editor → main (send): `{ proceed }`, the answer to a close request. */
+  editorCloseResolved: 'editor:closeResolved',
+  /** Control → main (invoke): save the CSV template; returns a `CsvTemplateResult`. */
+  csvSaveTemplate: 'csv:saveTemplate',
+  /** Control → main (invoke): pick a CSV file and import it; returns a `CsvUploadResult`. */
+  csvUpload: 'csv:upload',
+  /** Control → main (invoke): save the imported CSV board as JSON and play it. */
+  csvSaveAndPlay: 'csv:saveAndPlay',
 } as const
 
 /** A summary of the auto-save, for the launch screen's resume banner. */
@@ -211,3 +238,86 @@ export type SettingsIntent =
   /** The token travels only this way, window → main, and is never sent back. */
   | { readonly type: 'setHostToken'; readonly token: string }
   | { readonly type: 'removeHostToken' }
+
+// MARK: - Board editor
+
+/** A board for the editor to show. */
+export interface EditorLoad {
+  readonly draft: BoardDraft
+  /** An existing board (from a file or a built-in), as opposed to a new one. */
+  readonly isExisting: boolean
+  /** The file name to suggest when saving (copies of built-in games). */
+  readonly suggestedFilename?: string
+}
+
+/** What the Control window asks the editor to open. */
+export type EditorOpenRequest =
+  | { readonly kind: 'new' }
+  | { readonly kind: 'builtIn'; readonly gameId: string; readonly force: boolean }
+  | { readonly kind: 'file'; readonly force: boolean }
+
+export type EditorOpenResult =
+  | { readonly kind: 'opened' }
+  | { readonly kind: 'cancelled' }
+  /** The editor has unsaved edits; ask, then send the request again with `force`. */
+  | { readonly kind: 'needsConfirmReplace' }
+  | {
+      readonly kind: 'failed'
+      readonly fileName: string
+      readonly problems: readonly LoadProblemItem[]
+    }
+
+export type EditorImageResult =
+  | { readonly kind: 'imported'; readonly data: Uint8Array; readonly fileExtension: 'png' | 'jpg' }
+  | { readonly kind: 'cancelled' }
+  /** Already translated. */
+  | { readonly kind: 'failed'; readonly message: string }
+
+export type EditorSaveFormat = 'package' | 'json'
+
+export interface EditorSaveRequest {
+  readonly draft: BoardDraft
+  readonly format: EditorSaveFormat
+  readonly suggestedFilename?: string
+}
+
+export type EditorSaveResult =
+  | { readonly kind: 'saved'; readonly fileName: string }
+  | { readonly kind: 'cancelled' }
+  /** `message` is the error's text, shown in the Save failed alert. */
+  | { readonly kind: 'failed'; readonly message: string }
+
+/** What the user was doing when they had unsaved edits. */
+export type EditorCloseReason = 'closeWindow' | 'quitApp'
+
+// MARK: - New Game from CSV
+
+export type CsvTemplateResult =
+  | { readonly kind: 'saved'; readonly fileName: string }
+  | { readonly kind: 'cancelled' }
+  | { readonly kind: 'failed'; readonly message: string }
+
+/** A CSV problem or warning, already translated. */
+export interface CsvIssueItem {
+  readonly location?: string
+  readonly message: string
+}
+
+export type CsvUploadResult =
+  | { readonly kind: 'cancelled' }
+  /** Nothing was imported. */
+  | { readonly kind: 'invalid'; readonly issues: readonly CsvIssueItem[] }
+  | { readonly kind: 'readFailed'; readonly message: string }
+  /** Main keeps the boards until Save and Play. */
+  | {
+      readonly kind: 'ready'
+      readonly title: string
+      readonly clueCount: number
+      /** Cells that still hold the template's text. */
+      readonly warnings: readonly CsvIssueItem[]
+    }
+
+export type CsvSaveAndPlayResult =
+  | { readonly kind: 'started' }
+  | { readonly kind: 'cancelled' }
+  | { readonly kind: 'failed'; readonly message: string }

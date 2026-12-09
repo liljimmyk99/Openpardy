@@ -1,0 +1,108 @@
+.options {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.card {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1.5px solid rgb(224 191 56 / 40%);
+  border-radius: 12px;
+  background: rgb(10 31 97 / 12%);
+}
+
+.cardTitle {
+  margin: 0;
+  font: var(--font-title2);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.description {
+  margin: 0;
+  color: var(--color-foreground-secondary);
+  font: var(--font-body);
+  line-height: 1.4;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.status {
+  color: var(--color-foreground-secondary);
+  font: var(--font-callout);
+}
+
+.ready {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.issues {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.issuesTitle {
+  margin: 0;
+  font: var(--font-headline);
+}
+
+.issueList {
+  display: flex;
+  min-height: 120px;
+  max-height: 260px;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.issue {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 6px;
+  background: rgb(255 69 58 / 8%);
+}
+
+.warning {
+  background: rgb(255 158 10 / 8%);
+}
+
+.issueLocation {
+  color: var(--color-foreground-secondary);
+  font: var(--font-caption);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.issueMessage {
+  font: var(--font-body);
+  user-select: text;
+}
+
+.errorIcon {
+  color: var(--color-destructive);
+}
+
+.warningIcon {
+  color: var(--color-warning);
+}
+
+.correctIcon {
+  color: var(--color-correct);
+}

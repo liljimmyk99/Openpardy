@@ -149,4 +149,11 @@ the reader by file extension.
   " - Macpardy" (or " - Openpardy") suffix older versions added, or failing that the file
   name. Round titles load as saved.
 - An edited board is saved as plain `.json` unless a clue has a picture, in which case it's
-  an `.openpardy` package.
+  an `.openpardy` package. A new board from the editor is always saved as a package.
+- Every save asks where to put the file. A built-in game opens as a copy and suggests
+  `<Title> copy.json` (`<Title> copy.openpardy` when it has pictures), so the bundled file is
+  never changed. The save panel's name gets the format's extension if it's missing.
+- Saving rebuilds the boards: new IDs, `hasBeenPlayed` false, text trimmed, blank round titles
+  become the round's name and blank categories `Category N`.
+- A new picture is stored as `images/<uuid>.png` or `.jpg` (PNG when it has transparency,
+  otherwise JPEG at 85 %), at most 1920 px on its longest side, from a source of at most 25 MB.

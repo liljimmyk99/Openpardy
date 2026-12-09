@@ -13,15 +13,23 @@ export function ControlWindow() {
   if (view === undefined) return null
   return (
     <LogProvider logger={log.control}>
-      <SettingsShortcut />
+      <WindowShortcuts />
       {view.hasSelectedGame ? <ControlView view={view} /> : <LaunchScreen view={view} />}
       {view.walkthroughPresented && !view.hasSelectedGame && <Walkthrough />}
     </LogProvider>
   )
 }
 
-/** ⌘, (Ctrl+,) opens Settings from anywhere in the Control window, until the app menus do. */
-function SettingsShortcut() {
-  useShortcuts({ settings: openSettings })
+/**
+ * ⌘, (Ctrl+,) opens Settings and ⌘N (Ctrl+N) the board editor from anywhere in the Control
+ * window, until the app menus do (File ▸ New Board in Macpardy).
+ */
+function WindowShortcuts() {
+  useShortcuts({
+    settings: openSettings,
+    newBoard: () => {
+      void window.openpardy.editor.open({ kind: 'new' })
+    },
+  })
   return null
 }

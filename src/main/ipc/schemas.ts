@@ -4,7 +4,15 @@
  */
 import { z } from 'zod'
 import { LOG_LEVELS, type LogCategory } from '../../core/logging/logEntry'
-import type { AppIntent, RendererLogEntry, SettingsIntent } from '../../shared/ipc'
+import { CATEGORIES_PER_ROUND, CLUES_PER_CATEGORY } from '../../core/board/boardDraft'
+import { MAX_IMAGE_ENTRY_BYTES } from '../boards/BoardPackage'
+import type {
+  AppIntent,
+  EditorOpenRequest,
+  EditorSaveRequest,
+  RendererLogEntry,
+  SettingsIntent,
+} from '../../shared/ipc'
 
 const id = z.string().min(1).max(128)
 const amount = z.number().int().min(-1_000_000_000).max(1_000_000_000)
@@ -118,5 +126,86 @@ export function parseLogEntry(payload: unknown): RendererLogEntry | undefined {
 /** A question id for `game:questionImage`. */
 export function parseQuestionId(payload: unknown): string | undefined {
   const result = id.safeParse(payload)
+  return result.success ? result.data : undefined
+}
+
+// MARK: - Board editor
+
+/** Longest text a single editor field may hold. */
+export const EDITOR_TEXT_MAX_LENGTH = 10_000
+
+const editorText = z.string().max(EDITOR_TEXT_MAX_LENGTH)
+const pointValue = z.number().int().min(0).max(1_000_000)
+
+const draftQuestionSchema = z.object({
+  value: pointValue,
+  clue: editorText,
+  response: editorText,
+  isDailyDouble: z.boolean(),
+  image: z
+    .object({
+      path: z.string().min(1).max(255),
+      data: z
+        .instanceof(Uint8Array)
+        .refine((data) => data.byteLength <= MAX_IMAGE_ENTRY_BYTES)
+        .optional(),
+    })
+    .optional(),
+})
+
+const draftCategorySchema = z.object({
+  id,
+  title: editorText,
+  questions: z.array(draftQuestionSchema).length(CLUES_PER_CATEGORY),
+})
+
+const roundValues = z.array(pointValue).length(CLUES_PER_CATEGORY)
+const roundCategories = z.array(draftCategorySchema).length(CATEGORIES_PER_ROUND)
+
+const boardDraftSchema = z.object({
+  title: editorText,
+  round1Title: editorText,
+  round1Categories: roundCategories,
+  round1Values: roundValues,
+  round2Title: editorText,
+  round2Categories: roundCategories,
+  round2Values: roundValues,
+  finalTitle: editorText,
+  finalOpenpardy: z.object({ category: editorText, clue: editorText, response: editorText }),
+})
+
+const fileName = z.string().min(1).max(255)
+
+const editorSaveRequestSchema = z.object({
+  draft: boardDraftSchema,
+  format: z.enum(['package', 'json']),
+  suggestedFilename: fileName.optional(),
+})
+
+/** What to save, or undefined when the payload isn't a full 6 × 5 game. */
+export function parseEditorSaveRequest(payload: unknown): EditorSaveRequest | undefined {
+  const result = editorSaveRequestSchema.safeParse(payload)
+  // zod leaves optional fields out when they're missing, as `exactOptionalPropertyTypes` wants.
+  return result.success ? (result.data as EditorSaveRequest) : undefined
+}
+
+const editorOpenRequestSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('new') }),
+  z.object({ kind: z.literal('builtIn'), gameId: fileName, force: z.boolean() }),
+  z.object({ kind: z.literal('file'), force: z.boolean() }),
+])
+
+export function parseEditorOpenRequest(payload: unknown): EditorOpenRequest | undefined {
+  const result = editorOpenRequestSchema.safeParse(payload)
+  return result.success ? result.data : undefined
+}
+
+export function parseBoolean(payload: unknown): boolean | undefined {
+  const result = z.boolean().safeParse(payload)
+  return result.success ? result.data : undefined
+}
+
+export function parseCloseResolution(payload: unknown): { proceed: boolean } | undefined {
+  const result = z.object({ proceed: z.boolean() }).safeParse(payload)
   return result.success ? result.data : undefined
 }
