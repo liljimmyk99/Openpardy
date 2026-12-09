@@ -155,6 +155,26 @@ jobs:
             printf probe | secret-tool store --label=ci-probe openpardy ci-probe
             secret-tool lookup openpardy ci-probe >/dev/null
             secret-tool clear openpardy ci-probe
+            # TEMP probe: which difference from the app makes safeStorage fall back.
+            mkdir -p /tmp/probe
+            cat > /tmp/probe/main.js <<'"'"'JS'"'"'
+            const { app, safeStorage } = require("electron")
+            const mode = process.env.PROBE_MODE
+            if (mode === "name") app.setName("Openpardy")
+            if (mode === "userData") app.setPath("userData", require("fs").mkdtempSync("/tmp/probe-ud-"))
+            app.whenReady().then(async () => {
+              let prefix
+              try { prefix = (await safeStorage.encryptStringAsync("x")).subarray(0, 3).toString() } catch (e) { prefix = String(e) }
+              console.log("PROBE " + mode + " " + prefix + " dbus=" + Boolean(process.env.DBUS_SESSION_BUS_ADDRESS))
+              app.exit(0)
+            })
+          JS
+            E=node_modules/.bin/electron
+            PROBE_MODE=plain xvfb-run -a $E /tmp/probe/main.js || true
+            PROBE_MODE=name xvfb-run -a $E /tmp/probe/main.js || true
+            PROBE_MODE=userData xvfb-run -a $E /tmp/probe/main.js || true
+            PROBE_MODE=debug xvfb-run -a $E --inspect=0 --remote-debugging-port=0 /tmp/probe/main.js || true
+            PROBE_MODE=app-dir xvfb-run -a $E /tmp/probe/main.js . || true
             xvfb-run -a pnpm exec playwright test tests/e2e/externalServer.spec.ts
           '
 

@@ -31,9 +31,11 @@ test('hosts a game through a self-hosted buzzer server', async () => {
     // TEMP: what async safeStorage does inside the app.
     console.log(
       'Keystore:',
-      await app.evaluate(async ({ safeStorage }) => {
+      await app.evaluate(async ({ safeStorage, app: electronApp }) => {
         const out: Record<string, string> = {
           available: String(await safeStorage.isAsyncEncryptionAvailable()),
+          dbus: String(Boolean(process.env['DBUS_SESSION_BUS_ADDRESS'])),
+          name: electronApp.getName(),
         }
         try {
           out['prefix'] = (await safeStorage.encryptStringAsync('probe')).subarray(0, 3).toString()
