@@ -20,11 +20,14 @@ test('Settings panes change, stay in step with the Sound menu, and persist', asy
     )
     await settings.getByLabel('Background Music').uncheck()
 
-    // Game: timer steps by 5, the Display switch, starting teams and a name.
+    // Game: timers step by 5, the Display switch, starting teams and a name.
     await settings.getByRole('tab', { name: 'Game' }).click()
     await expect(settings.getByText('Question timer: 15 s')).toBeVisible()
     await settings.getByRole('button', { name: 'Question timer: 15 s +' }).click()
     await expect(settings.getByText('Question timer: 20 s')).toBeVisible()
+    await expect(settings.getByText('Final Openpardy timer: 30 s')).toBeVisible()
+    await settings.getByRole('button', { name: 'Final Openpardy timer: 30 s +' }).click()
+    await expect(settings.getByText('Final Openpardy timer: 35 s')).toBeVisible()
     await settings.getByLabel('Animate the Display').uncheck()
     await settings.getByRole('button', { name: 'Starting teams: 3 −' }).click()
     await expect(settings.getByLabel('Team 3 name')).toBeHidden()
@@ -62,6 +65,7 @@ test('Settings panes change, stay in step with the Sound menu, and persist', asy
     await expect(settings.getByLabel('Background Music')).not.toBeChecked()
     await settings.getByRole('tab', { name: 'Game' }).click()
     await expect(settings.getByText('Question timer: 20 s')).toBeVisible()
+    await expect(settings.getByText('Final Openpardy timer: 35 s')).toBeVisible()
     await expect(settings.getByText('Starting teams: 2')).toBeVisible()
     await expect(settings.getByLabel('Animate the Display')).not.toBeChecked()
     await expect(settings.getByLabel('Team 1 name')).toHaveValue('Cats')

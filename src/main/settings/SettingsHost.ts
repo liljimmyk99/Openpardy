@@ -6,11 +6,14 @@
 // saved or removed. Team names are logged by length, as text fields are.
 
 import {
+  clampFinalTimerSeconds,
   clampPort,
   clampQuestionTimerSeconds,
   clampResponseSeconds,
   clampTeamCount,
   clampTeamName,
+  FINAL_TIMER_RANGE,
+  FINAL_TIMER_STEP,
   PORT_RANGE,
   QUESTION_TIMER_RANGE,
   QUESTION_TIMER_STEP,
@@ -50,6 +53,8 @@ export class SettingsHost {
       game: {
         questionTimerSeconds: game.questionTimerSeconds(),
         questionTimerRange: { ...QUESTION_TIMER_RANGE, step: QUESTION_TIMER_STEP },
+        finalTimerSeconds: game.finalTimerSeconds(),
+        finalTimerRange: { ...FINAL_TIMER_RANGE, step: FINAL_TIMER_STEP },
         responseSeconds: game.responseSeconds(),
         responseRange: { ...RESPONSE_RANGE, step: 1 },
         defaultTeamCount: game.defaultTeamCount(),
@@ -105,6 +110,13 @@ export class SettingsHost {
         const seconds = clampQuestionTimerSeconds(intent.seconds)
         log.change('AppSettings.questionTimerSeconds', game.questionTimerSeconds(), seconds)
         await settings.set(SettingsKey.questionTimerSeconds, seconds)
+        this.#emit()
+        return
+      }
+      case 'setFinalTimerSeconds': {
+        const seconds = clampFinalTimerSeconds(intent.seconds)
+        log.change('AppSettings.finalTimerSeconds', game.finalTimerSeconds(), seconds)
+        await settings.set(SettingsKey.finalTimerSeconds, seconds)
         this.#emit()
         return
       }

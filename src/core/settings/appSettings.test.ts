@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { TEAM_MAX_COUNT } from '../model/team'
 import {
   buzzerSettings,
+  clampFinalTimerSeconds,
   clampPort,
   clampQuestionTimerSeconds,
   clampResponseSeconds,
@@ -24,6 +25,7 @@ describe('AppSettingsTests (game)', () => {
   it('missing keys fall back to defaults', () => {
     const settings = storeWith({})
     expect(settings.questionTimerSeconds()).toBe(15)
+    expect(settings.finalTimerSeconds()).toBe(30)
     expect(settings.responseSeconds()).toBe(5)
     expect(settings.defaultTeamCount()).toBe(3)
     expect(settings.customTeamName(0)).toBeUndefined()
@@ -35,6 +37,22 @@ describe('AppSettingsTests (game)', () => {
     expect(clampQuestionTimerSeconds(22)).toBe(20)
     expect(clampQuestionTimerSeconds(23)).toBe(25)
     expect(storeWith({ [SettingsKey.questionTimerSeconds]: 999 }).questionTimerSeconds()).toBe(60)
+  })
+
+  it('final timer clamps to range and steps', () => {
+    expect(clampFinalTimerSeconds(1)).toBe(5)
+    expect(clampFinalTimerSeconds(200)).toBe(60)
+    expect(clampFinalTimerSeconds(22)).toBe(20)
+    expect(clampFinalTimerSeconds(23)).toBe(25)
+    expect(storeWith({ [SettingsKey.finalTimerSeconds]: 45 }).finalTimerSeconds()).toBe(45)
+    expect(storeWith({ [SettingsKey.finalTimerSeconds]: 999 }).finalTimerSeconds()).toBe(60)
+    expect(storeWith({ [SettingsKey.finalTimerSeconds]: 0 }).finalTimerSeconds()).toBe(5)
+  })
+
+  it('final timer is independent of the question timer', () => {
+    const settings = storeWith({ [SettingsKey.questionTimerSeconds]: 10 })
+    expect(settings.questionTimerSeconds()).toBe(10)
+    expect(settings.finalTimerSeconds()).toBe(30)
   })
 
   it('response seconds clamp', () => {
@@ -69,10 +87,12 @@ describe('AppSettingsTests (game)', () => {
   it('ignores stored values of the wrong type', () => {
     const settings = storeWith({
       [SettingsKey.questionTimerSeconds]: '30',
+      [SettingsKey.finalTimerSeconds]: 42.5,
       [SettingsKey.responseSeconds]: 7.5,
       [`${SettingsKey.teamNamePrefix}0`]: 42,
     })
     expect(settings.questionTimerSeconds()).toBe(15)
+    expect(settings.finalTimerSeconds()).toBe(30)
     expect(settings.responseSeconds()).toBe(5)
     expect(settings.customTeamName(0)).toBeUndefined()
   })

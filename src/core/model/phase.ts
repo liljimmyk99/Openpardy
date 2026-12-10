@@ -34,6 +34,15 @@ export const PHASE_WIRE = {
   finalOpenpardyAnswer: 'Final Macpardy Answer',
 } as const satisfies Record<GamePhase, string>
 
+/** The Final Openpardy phases, which use the Final timer length. */
+export function isFinalPhase(phase: GamePhase): boolean {
+  return (
+    phase === 'finalOpenpardyCategory' ||
+    phase === 'finalOpenpardyQuestion' ||
+    phase === 'finalOpenpardyAnswer'
+  )
+}
+
 export function phaseFromWire(value: string): GamePhase | undefined {
   return ALL_PHASES.find((phase) => PHASE_WIRE[phase] === value)
 }

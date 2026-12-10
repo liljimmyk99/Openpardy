@@ -62,7 +62,7 @@ later.
 | D4 | Board package extension | Write **`.openpardy`** (identical zip contents, `formatVersion` 2); read `.openpardy`, `.macpardy`, `.zip`, `.json`, `.csv`; register both extensions | Own identity without breaking import. Macpardy opens an `.openpardy` file once it's renamed to `.macpardy` or `.zip` |
 | D5 | Phone page | Serve **`buzzer.html` unchanged**, vendored from a pinned Macpardy-Buzzer-Server tag | Built-in and self-hosted modes look the same; page fixes keep happening in one place |
 | D6 | Image processing | **sharp** for decode/resize/encode, plus `heic-decode` (libheif WASM) for HEIC/HEIF and a BMP fallback decoder | sharp's prebuilt binaries cover PNG, JPEG, GIF, WebP, TIFF but not HEIC or BMP |
-| D7 | Settings storage | A JSON file in `userData` with Macpardy's dotted keys (`settings.game.questionTimerSeconds`, …), behind a typed `SettingsStore` | Same keys, clamps and defaults as `AppSettings`; easy to diff for `SettingsChangeLog` |
+| D7 | Settings storage | A JSON file in `userData` with Macpardy's dotted keys (`settings.game.questionTimerSeconds`, `settings.game.finalTimerSeconds`, …), behind a typed `SettingsStore` | Same keys, clamps and defaults as `AppSettings`; easy to diff for `SettingsChangeLog` |
 | D8 | Host token storage | Electron **`safeStorage`** (Keychain / DPAPI / libsecret), encrypted blob in `userData` | Closest cross-platform equivalent of the Keychain. On Linux without a secret service, refuse to store and say so (don't fall back to plaintext) |
 | D9 | Signing | Unsigned / ad-hoc for now, like Macpardy's `export.sh`; Developer ID + notarization and Windows signing are a later decision | Parity with today's distribution |
 | D10 | Package manager / Node | **pnpm**, Node 22 LTS, Electron current stable | `ws`, `sharp`, `fflate` all support it |
@@ -774,7 +774,7 @@ one is possible.
 - [x] Corrupt or other-schema save discarded; resumes even if the board file is gone; built-in games resume after update
 
 ### Settings
-- [x] Sound pane; Game pane (question timer 5–60 step 5, response 3–30, team count 1–6, team names; Display section: animations); Buzzers pane (enabled, mode, URL, token, port)
+- [x] Sound pane; Game pane (question timer 5–60 step 5, Final Openpardy timer 5–60 step 5 default 30 and used in the Final phases (also by reset), response 3–30, team count 1–6, team names; Display section: animations); Buzzers pane (enabled, mode, URL, token, port)
 - [x] Every stored value clamped on read; every change logged as `state: AppSettings.<name>: old → new`
 
 ### Logs
