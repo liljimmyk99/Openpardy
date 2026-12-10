@@ -32,6 +32,15 @@ export function GameSettingsPane({
           }}
         />
         <Stepper
+          label={t('settings.game.final_timer', [game.finalTimerSeconds])}
+          value={game.finalTimerSeconds}
+          {...game.finalTimerRange}
+          location="Settings › Game › Final Openpardy timer"
+          onChange={(seconds) => {
+            sendSettings({ type: 'setFinalTimerSeconds', seconds })
+          }}
+        />
+        <Stepper
           label={t('settings.game.response', [game.responseSeconds])}
           value={game.responseSeconds}
           {...game.responseRange}

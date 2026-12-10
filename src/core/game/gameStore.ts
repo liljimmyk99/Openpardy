@@ -22,7 +22,7 @@ import {
 } from '../model/boardNavigator'
 import { sampleBoard } from '../model/fixtures'
 import { currentBoard, type Game } from '../model/game'
-import { phaseLabel, type GamePhase } from '../model/phase'
+import { isFinalPhase, phaseLabel, type GamePhase } from '../model/phase'
 import { makeQuestion, type Question } from '../model/question'
 import { makeResponseCountdown, type ResponseCountdown } from '../model/responseCountdown'
 import { describeRound } from '../model/round'
@@ -148,7 +148,7 @@ export class GameStore {
       log: deps.log,
       sound: deps.sound,
     }
-    this.timer = new GameTimer('Question timer', deps.settings.questionTimerSeconds(), timerDeps)
+    this.timer = new GameTimer('Question timer', this.timerSecondsFor(this.phaseValue), timerDeps)
     this.responseTimer = new GameTimer('Response timer', deps.settings.responseSeconds(), timerDeps)
     const onTimerChange = () => {
       this.batch(() => {
@@ -847,11 +847,20 @@ export class GameStore {
   }
 
   /**
-   * Returns the question timer to the length set in Settings. Only a timer that starts
-   * afterwards is affected; one that is running is stopped by the reset like any other.
+   * Returns the question timer to the length set in Settings for the current phase: the Final
+   * Openpardy timer in a Final phase, the question timer otherwise. Callers set the phase
+   * first. Only a timer that starts afterwards is affected; one that is running is stopped by
+   * the reset like any other.
    */
   resetTimer(): void {
-    this.timer.reset(this.deps.settings.questionTimerSeconds())
+    this.timer.reset(this.timerSecondsFor(this.phaseValue))
+  }
+
+  /** The one place the question timer's length is chosen. */
+  private timerSecondsFor(phase: GamePhase): number {
+    return isFinalPhase(phase)
+      ? this.deps.settings.finalTimerSeconds()
+      : this.deps.settings.questionTimerSeconds()
   }
 
   /**

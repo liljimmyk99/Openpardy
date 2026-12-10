@@ -102,6 +102,8 @@ describe('SettingsHost', () => {
     expect(view.game).toMatchObject({
       questionTimerSeconds: 15,
       questionTimerRange: { min: 5, max: 60, step: 5 },
+      finalTimerSeconds: 30,
+      finalTimerRange: { min: 5, max: 60, step: 5 },
       responseSeconds: 5,
       defaultTeamCount: 3,
       teamNames: ['', '', '', '', '', ''],
@@ -123,6 +125,22 @@ describe('SettingsHost', () => {
     const reopened = await SettingsStore.open({ baseDirectory })
     expect(reopened.gameSettings().questionTimerSeconds()).toBe(25)
     expect(reopened.gameSettings().customTeamName(1)).toBe('Cats')
+  })
+
+  it('clamps, stores, logs and sends the Final Openpardy timer', async () => {
+    const { host, views, baseDirectory } = await setup()
+    const before = views.length
+    const log = await captureLogsAsync(async () => {
+      await host.dispatch({ type: 'setFinalTimerSeconds', seconds: 23 })
+    })
+    expect(log.messages).toContain('state: AppSettings.finalTimerSeconds: 30 → 25')
+    expect(views.length).toBeGreaterThan(before)
+    expect(views.at(-1)?.game.finalTimerSeconds).toBe(25)
+    expect(host.view().game.questionTimerSeconds).toBe(15)
+    await host.dispatch({ type: 'setFinalTimerSeconds', seconds: 500 })
+    expect(host.view().game.finalTimerSeconds).toBe(60)
+    const reopened = await SettingsStore.open({ baseDirectory })
+    expect(reopened.gameSettings().finalTimerSeconds()).toBe(60)
   })
 
   it('stores the sound and animation switches', async () => {

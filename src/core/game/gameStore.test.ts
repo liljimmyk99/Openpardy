@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest'
 import { captureLogs } from '../logging/captureLogs'
 import type { OpenpardyBoard } from '../model/board'
 import { sampleBoard } from '../model/fixtures'
+import { ALL_PHASES, isFinalPhase } from '../model/phase'
 import type { GameSnapshot } from '../model/snapshot'
 import { TEAM_DEFAULT_COLORS, TEAM_MAX_COUNT } from '../model/team'
+import { gameSettings, SettingsKey } from '../settings/appSettings'
 import { GameStore } from './gameStore'
 import { makeStore, makeTestDeps, team } from './testing'
 
@@ -324,7 +326,8 @@ describe('FinalAnswerGameStateTests', () => {
     store.timer.start()
     let changes = 0
     store.subscribe(() => changes++)
-    deps.scheduler.advance(15_000)
+    // The Final clue runs for the Final timer length (30 s by default).
+    deps.scheduler.advance(30_000)
     expect(store.finalAnswerWindow).toBe('locked')
     expect(changes).toBeGreaterThan(0)
   })
@@ -1040,5 +1043,107 @@ describe('Board hover and intro (Openpardy)', () => {
     store.finishBoardIntro()
     expect(store.boardIntroPending).toBe(false)
     expect(changes).toBe(1)
+  })
+})
+
+// Issue #24 (Macpardy #119): the Final Openpardy phases use their own timer length.
+describe('FinalTimerTests', () => {
+  const makeWithSettings = (values: Record<string, unknown> = {}) => {
+    const stored = new Map(Object.entries(values))
+    const settings = gameSettings((key) => stored.get(key))
+    const made = makeStore({ teams: [team('Red', 800)] }, makeTestDeps({ settings }))
+    return { ...made, stored }
+  }
+
+  const firstClue = (store: GameStore) => {
+    const category = store.game.rounds[0]?.categories[0]
+    return { id: category?.questions[0]?.id ?? '', title: category?.title ?? '' }
+  }
+
+  it('only the three Final phases are Final phases', () => {
+    expect(ALL_PHASES.filter(isFinalPhase)).toEqual([
+      'finalOpenpardyCategory',
+      'finalOpenpardyQuestion',
+      'finalOpenpardyAnswer',
+    ])
+  })
+
+  it('a regular clue uses the question timer', () => {
+    const { store } = makeWithSettings()
+    store.startGame()
+    const clue = firstClue(store)
+    store.selectQuestion(clue.id, clue.title)
+    expect(store.phase).toBe('question')
+    expect(store.timer.remainingSeconds).toBe(15)
+  })
+
+  it('entering Final and revealing its clue use the Final length', () => {
+    const { store } = makeWithSettings()
+    store.startGame()
+    store.showFinalOpenpardy()
+    expect(store.timer.remainingSeconds).toBe(30)
+    store.timer.addSeconds(-12)
+    store.revealFinalOpenpardyQuestion()
+    expect(store.timer.remainingSeconds).toBe(30)
+  })
+
+  it('a custom Final length is honoured', () => {
+    const { store } = makeWithSettings({
+      [SettingsKey.questionTimerSeconds]: 10,
+      [SettingsKey.finalTimerSeconds]: 45,
+    })
+    store.startGame()
+    store.showFinalOpenpardy()
+    store.revealFinalOpenpardyQuestion()
+    expect(store.timer.remainingSeconds).toBe(45)
+  })
+
+  it('reset uses the Final length in Final and the question length elsewhere', () => {
+    const { store } = makeWithSettings({ [SettingsKey.finalTimerSeconds]: 40 })
+    store.startGame()
+    const clue = firstClue(store)
+    store.selectQuestion(clue.id, clue.title)
+    store.timer.addSeconds(-5)
+    store.resetTimer()
+    expect(store.timer.remainingSeconds).toBe(15)
+
+    store.showFinalOpenpardy()
+    store.revealFinalOpenpardyQuestion()
+    store.timer.addSeconds(-5)
+    store.resetTimer()
+    expect(store.timer.remainingSeconds).toBe(40)
+
+    store.revealAnswer()
+    expect(store.phase).toBe('finalOpenpardyAnswer')
+    store.resetTimer()
+    expect(store.timer.remainingSeconds).toBe(40)
+  })
+
+  it('restoring a game in a Final phase sets the Final length', () => {
+    const { store, deps } = makeWithSettings({ [SettingsKey.finalTimerSeconds]: 50 })
+    store.startGame()
+    store.showFinalOpenpardy()
+    store.revealFinalOpenpardyQuestion()
+    const snapshot = store.makeSnapshot()
+
+    const other = new GameStore(deps)
+    expect(other.timer.remainingSeconds).toBe(15)
+    other.restore(snapshot)
+    expect(other.phase).toBe('finalOpenpardyQuestion')
+    expect(other.timer.remainingSeconds).toBe(50)
+    expect(GameStore.fromSnapshot(deps, snapshot).timer.remainingSeconds).toBe(50)
+  })
+
+  it('changing the setting leaves a running timer alone', () => {
+    const { store, stored } = makeWithSettings()
+    store.startGame()
+    store.showFinalOpenpardy()
+    store.revealFinalOpenpardyQuestion()
+    store.timer.start()
+    stored.set(SettingsKey.finalTimerSeconds, 60)
+    expect(store.timer.isRunning).toBe(true)
+    expect(store.timer.remainingSeconds).toBeCloseTo(30, 3)
+    store.resetTimer()
+    expect(store.timer.remainingSeconds).toBe(60)
   })
 })

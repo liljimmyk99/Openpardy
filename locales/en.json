@@ -445,6 +445,7 @@
   "settings.game.animations": "Animate the Display",
   "settings.game.animations_footer": "Board intro, clue flips, Daily Double and score changes. Always off while your system’s reduce motion setting is on.",
   "settings.game.display_header": "Display",
+  "settings.game.final_timer": "Final Openpardy timer: {0} s",
   "settings.game.response": "Answer time after a buzz: {0} s",
   "settings.game.team_count": "Starting teams: {0}",
   "settings.game.team_name": "Team {0} name",

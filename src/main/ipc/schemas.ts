@@ -89,6 +89,10 @@ const settingsIntentSchema = z.discriminatedUnion('type', [
     type: z.literal('setQuestionTimerSeconds'),
     seconds: z.number().int().min(0).max(10_000),
   }),
+  z.object({
+    type: z.literal('setFinalTimerSeconds'),
+    seconds: z.number().int().min(0).max(10_000),
+  }),
   z.object({ type: z.literal('setResponseSeconds'), seconds: z.number().int().min(0).max(10_000) }),
   z.object({ type: z.literal('setDefaultTeamCount'), count: z.number().int().min(0).max(100) }),
   z.object({

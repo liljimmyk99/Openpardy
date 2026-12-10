@@ -7,6 +7,7 @@ import { prefixGraphemes } from '../text/graphemes'
 
 export const SettingsKey = {
   questionTimerSeconds: 'settings.game.questionTimerSeconds',
+  finalTimerSeconds: 'settings.game.finalTimerSeconds',
   responseSeconds: 'settings.game.responseSeconds',
   defaultTeamCount: 'settings.game.defaultTeamCount',
   teamNamePrefix: 'settings.game.teamName.',
@@ -31,6 +32,11 @@ export const QUESTION_TIMER_RANGE = { min: 5, max: 60 } as const
 export const QUESTION_TIMER_STEP = 5
 export const DEFAULT_QUESTION_TIMER_SECONDS = 15
 
+// Final Openpardy timer (same range and step as the question timer)
+export const FINAL_TIMER_RANGE = QUESTION_TIMER_RANGE
+export const FINAL_TIMER_STEP = QUESTION_TIMER_STEP
+export const DEFAULT_FINAL_TIMER_SECONDS = 30
+
 // Response timer
 export const RESPONSE_RANGE = { min: 3, max: 30 } as const
 export const DEFAULT_RESPONSE_SECONDS = 5
@@ -46,10 +52,16 @@ const clamp = (value: number, min: number, max: number): number =>
 const storedInteger = (value: unknown): number | undefined =>
   typeof value === 'number' && Number.isInteger(value) ? value : undefined
 
+/** Clamps to the range, then rounds to the nearest step (ties go up). */
+const clampToStep = (value: number, range: { min: number; max: number }, step: number): number =>
+  Math.round(clamp(value, range.min, range.max) / step) * step
+
 export function clampQuestionTimerSeconds(value: number): number {
-  const clamped = clamp(value, QUESTION_TIMER_RANGE.min, QUESTION_TIMER_RANGE.max)
-  // Round to the nearest step (ties go up).
-  return Math.round(clamped / QUESTION_TIMER_STEP) * QUESTION_TIMER_STEP
+  return clampToStep(value, QUESTION_TIMER_RANGE, QUESTION_TIMER_STEP)
+}
+
+export function clampFinalTimerSeconds(value: number): number {
+  return clampToStep(value, FINAL_TIMER_RANGE, FINAL_TIMER_STEP)
 }
 
 export function clampResponseSeconds(value: number): number {
@@ -67,6 +79,8 @@ export function clampTeamName(value: string): string {
 /** The settings the game rules read. Read on every use, so a change applies from then on. */
 export interface GameSettings {
   questionTimerSeconds(): number
+  /** The timer length for the Final Openpardy phases. */
+  finalTimerSeconds(): number
   responseSeconds(): number
   defaultTeamCount(): number
   /** The name set for team `index` (0-based), or undefined to use the built-in "Team N". */
@@ -80,6 +94,10 @@ export function gameSettings(read: SettingsReader): GameSettings {
       return stored === undefined
         ? DEFAULT_QUESTION_TIMER_SECONDS
         : clampQuestionTimerSeconds(stored)
+    },
+    finalTimerSeconds: () => {
+      const stored = storedInteger(read(SettingsKey.finalTimerSeconds))
+      return stored === undefined ? DEFAULT_FINAL_TIMER_SECONDS : clampFinalTimerSeconds(stored)
     },
     responseSeconds: () => {
       const stored = storedInteger(read(SettingsKey.responseSeconds))

@@ -278,6 +278,8 @@ export interface SettingsView {
   readonly game: {
     readonly questionTimerSeconds: number
     readonly questionTimerRange: SettingRange
+    readonly finalTimerSeconds: number
+    readonly finalTimerRange: SettingRange
     readonly responseSeconds: number
     readonly responseRange: SettingRange
     readonly defaultTeamCount: number
@@ -309,6 +311,7 @@ export type SettingsIntent =
   | { readonly type: 'setSoundEffectsEnabled'; readonly enabled: boolean }
   | { readonly type: 'setMusicEnabled'; readonly enabled: boolean }
   | { readonly type: 'setQuestionTimerSeconds'; readonly seconds: number }
+  | { readonly type: 'setFinalTimerSeconds'; readonly seconds: number }
   | { readonly type: 'setResponseSeconds'; readonly seconds: number }
   | { readonly type: 'setDefaultTeamCount'; readonly count: number }
   /** `index` is 0-based; an empty name goes back to "Team N". */
