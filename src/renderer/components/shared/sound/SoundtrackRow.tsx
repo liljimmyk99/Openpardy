@@ -7,6 +7,9 @@ import styles from './sound.module.css'
 
 const SWATCHES: Readonly<Record<Soundtrack, string>> = {
   boardRoom: 'var(--color-soundtrack-board-room)',
+  thinkingRoom: 'var(--color-soundtrack-thinking-room)',
+  suddenDeathFinale: 'var(--color-soundtrack-sudden-death-finale)',
+  lastTally: 'var(--color-soundtrack-last-tally)',
   loungeKeys: 'var(--color-soundtrack-lounge-keys)',
   retroArcade: 'var(--color-soundtrack-retro-arcade)',
   countdownPulse: 'var(--color-soundtrack-countdown-pulse)',

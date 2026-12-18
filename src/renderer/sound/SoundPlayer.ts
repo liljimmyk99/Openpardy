@@ -1,6 +1,6 @@
 // Plays the game's sounds in the Control window (port of Macpardy `SoundPlayer`). Main decides
 // what plays and when (`SoundCommand`) and owns the sound settings; this keeps one player per
-// effect, loops the chosen soundtrack, plays previews and starts the timer warning part-way
+// effect, loops the chosen board or Final soundtrack, plays previews and starts the timer warning part-way
 // through.
 //
 // It uses `HTMLAudioElement` rather than Web Audio: the packaged app loads its pages from
@@ -8,6 +8,7 @@
 // them. `currentTime` gives the same "start from offset" as `AVAudioPlayer`.
 
 import type { Logger } from '../../core/logging/logger'
+import type { MusicCue } from '../../core/sound/soundCue'
 import type { SoundEffect } from '../../core/sound/soundEffect'
 import type { BundledSoundtrack, Soundtrack } from '../../core/sound/soundtrack'
 import type { SettingsView, SoundCommand } from '../../shared/ipc'
@@ -49,12 +50,13 @@ export class SoundPlayer {
     effectsEnabled: true,
     musicEnabled: true,
     soundtrack: 'boardRoom',
+    finalSoundtrack: 'suddenDeathFinale',
     musicVolume: 0.25,
     previewing: null,
     customTrack: null,
   }
-  /** Whether the game wants music now (on the board); plays only if the switch is on too. */
-  #wantsMusic = false
+  /** The loop the game wants now; plays only if the switch is on too. */
+  #wantedMusic: MusicCue | null = null
   #music: TrackPlayer | undefined
   #preview: TrackPlayer | undefined
 
@@ -84,7 +86,7 @@ export class SoundPlayer {
         this.stopAll()
         return
       case 'music':
-        this.#wantsMusic = command.on
+        this.#wantedMusic = command.music
         this.#syncMusic()
         return
     }
@@ -106,7 +108,7 @@ export class SoundPlayer {
   }
 
   stopAll(): void {
-    this.#wantsMusic = false
+    this.#wantedMusic = null
     this.#stopEffects()
     this.#music?.audio.pause()
   }
@@ -116,9 +118,11 @@ export class SoundPlayer {
   }
 
   #syncMusic(): void {
-    const { musicEnabled, soundtrack, musicVolume, previewing } = this.#settings
+    const { musicEnabled, musicVolume, previewing } = this.#settings
     this.#syncPreview(previewing)
-    if (this.#wantsMusic && musicEnabled && previewing === null) {
+    if (this.#wantedMusic !== null && musicEnabled && previewing === null) {
+      const soundtrack =
+        this.#wantedMusic === 'final' ? this.#settings.finalSoundtrack : this.#settings.soundtrack
       if (this.#music?.url !== this.#url(soundtrack)) {
         this.#music?.audio.pause()
         this.#music = this.#load(soundtrack)

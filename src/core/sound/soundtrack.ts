@@ -4,27 +4,45 @@
 import type { TranslationKey } from '../i18n/translator'
 
 /** A track that ships in `resources/sounds`. */
-export type BundledSoundtrack = 'boardRoom' | 'loungeKeys' | 'retroArcade' | 'countdownPulse'
+export type BundledSoundtrack =
+  | 'boardRoom'
+  | 'thinkingRoom'
+  | 'loungeKeys'
+  | 'retroArcade'
+  | 'countdownPulse'
+  | 'suddenDeathFinale'
+  | 'lastTally'
 
 /** `custom` is the host's own audio file, kept by main in `<userData>/Music`. */
 export type Soundtrack = BundledSoundtrack | 'custom'
 
 export const DEFAULT_SOUNDTRACK: Soundtrack = 'boardRoom'
+export const DEFAULT_FINAL_SOUNDTRACK: Soundtrack = 'suddenDeathFinale'
 
 /** The board music choices, in menu order; `custom` is offered only once it's added. */
 export const BOARD_SOUNDTRACKS: readonly BundledSoundtrack[] = [
   'boardRoom',
+  'thinkingRoom',
   'loungeKeys',
   'retroArcade',
   'countdownPulse',
 ]
 
+/** The Final Openpardy music choices; `custom` is offered only once it's added. */
+export const FINAL_SOUNDTRACKS: readonly BundledSoundtrack[] = ['suddenDeathFinale', 'lastTally']
+
 /** The tracks that ship in `resources/sounds`. */
-export const BUNDLED_SOUNDTRACKS: readonly BundledSoundtrack[] = BOARD_SOUNDTRACKS
+export const BUNDLED_SOUNDTRACKS: readonly BundledSoundtrack[] = [
+  ...BOARD_SOUNDTRACKS,
+  ...FINAL_SOUNDTRACKS,
+]
 
 /** The file in `resources/sounds` for each bundled track. */
 export const SOUNDTRACK_FILES: Readonly<Record<BundledSoundtrack, string>> = {
   boardRoom: 'background_music.wav',
+  thinkingRoom: 'music_thinking_room.mp3',
+  suddenDeathFinale: 'final_sudden_death_finale.mp3',
+  lastTally: 'final_the_last_tally.mp3',
   loungeKeys: 'music_lounge_keys.wav',
   retroArcade: 'music_retro_arcade.wav',
   countdownPulse: 'music_countdown_pulse.wav',
@@ -37,6 +55,18 @@ export const SOUNDTRACK_STRINGS: Readonly<
   boardRoom: {
     title: 'sound.soundtrack.board_room',
     caption: 'sound.soundtrack.board_room.caption',
+  },
+  thinkingRoom: {
+    title: 'sound.soundtrack.thinking_room',
+    caption: 'sound.soundtrack.thinking_room.caption',
+  },
+  suddenDeathFinale: {
+    title: 'sound.soundtrack.sudden_death_finale',
+    caption: 'sound.soundtrack.sudden_death_finale.caption',
+  },
+  lastTally: {
+    title: 'sound.soundtrack.last_tally',
+    caption: 'sound.soundtrack.last_tally.caption',
   },
   loungeKeys: {
     title: 'sound.soundtrack.lounge_keys',
@@ -64,14 +94,27 @@ export function isSoundtrack(value: unknown): value is Soundtrack {
 }
 
 /**
- * The stored board choice, or the default when it's unknown, not a board track, or the host's
- * own track with no file.
+ * A stored choice from `list`, or `fallback` when it's unknown, from the other list, or the
+ * host's own track with no file.
  */
-export function boardSoundtrack(stored: unknown, hasCustomTrack: boolean): Soundtrack {
-  if (stored === 'custom') return hasCustomTrack ? 'custom' : DEFAULT_SOUNDTRACK
-  return isSoundtrack(stored) && (BOARD_SOUNDTRACKS as readonly Soundtrack[]).includes(stored)
+function storedChoice(
+  stored: unknown,
+  list: readonly BundledSoundtrack[],
+  fallback: Soundtrack,
+  hasCustomTrack: boolean,
+): Soundtrack {
+  if (stored === 'custom') return hasCustomTrack ? 'custom' : fallback
+  return isSoundtrack(stored) && (list as readonly Soundtrack[]).includes(stored)
     ? stored
-    : DEFAULT_SOUNDTRACK
+    : fallback
+}
+
+export function boardSoundtrack(stored: unknown, hasCustomTrack: boolean): Soundtrack {
+  return storedChoice(stored, BOARD_SOUNDTRACKS, DEFAULT_SOUNDTRACK, hasCustomTrack)
+}
+
+export function finalSoundtrack(stored: unknown, hasCustomTrack: boolean): Soundtrack {
+  return storedChoice(stored, FINAL_SOUNDTRACKS, DEFAULT_FINAL_SOUNDTRACK, hasCustomTrack)
 }
 
 // Music volume (0…1), as Macpardy's `SoundPlayer.musicVolume`.

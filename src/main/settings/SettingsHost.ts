@@ -23,7 +23,14 @@ import {
   TEAM_NAME_MAX_LENGTH,
 } from '../../core/settings/appSettings'
 import { TEAM_MAX_COUNT } from '../../core/model/team'
-import { clampMusicVolume, DEFAULT_SOUNDTRACK, type Soundtrack } from '../../core/sound/soundtrack'
+import {
+  BOARD_SOUNDTRACKS,
+  clampMusicVolume,
+  DEFAULT_FINAL_SOUNDTRACK,
+  DEFAULT_SOUNDTRACK,
+  FINAL_SOUNDTRACKS,
+  type Soundtrack,
+} from '../../core/sound/soundtrack'
 import path from 'node:path'
 import { AppLogger } from '../logging/AppLogger'
 import type { Logger } from '../../core/logging/logger'
@@ -67,6 +74,7 @@ export class SettingsHost {
         effectsEnabled: sound.effectsEnabled(),
         musicEnabled: sound.musicEnabled(),
         soundtrack: sound.soundtrack(this.#hasCustomTrack),
+        finalSoundtrack: sound.finalSoundtrack(this.#hasCustomTrack),
         musicVolume: this.#draggedVolume ?? sound.musicVolume(),
         previewing: this.#previewing,
         customTrack:
@@ -131,13 +139,22 @@ export class SettingsHost {
         await settings.set(SettingsKey.musicEnabled, intent.enabled)
         return
       case 'setSoundtrack':
-        if (intent.track === 'custom' && !this.#hasCustomTrack) return
+        if (!this.#offers(BOARD_SOUNDTRACKS, intent.track)) return
         log.change(
           'SoundPlayer.soundtrack',
           settings.soundSettings().soundtrack(this.#hasCustomTrack),
           intent.track,
         )
         await settings.set(SettingsKey.soundtrack, intent.track)
+        return
+      case 'setFinalSoundtrack':
+        if (!this.#offers(FINAL_SOUNDTRACKS, intent.track)) return
+        log.change(
+          'SoundPlayer.finalSoundtrack',
+          settings.soundSettings().finalSoundtrack(this.#hasCustomTrack),
+          intent.track,
+        )
+        await settings.set(SettingsKey.finalSoundtrack, intent.track)
         return
       case 'addCustomTrack':
         await this.#addCustomTrack()
@@ -248,6 +265,11 @@ export class SettingsHost {
     }
   }
 
+  /** Whether `track` can be picked from `list` (the host's own track once it's added). */
+  #offers(list: readonly Soundtrack[], track: Soundtrack): boolean {
+    return track === 'custom' ? this.#hasCustomTrack : list.includes(track)
+  }
+
   get #hasCustomTrack(): boolean {
     return this.deps.customTrack.fileName !== undefined
   }
@@ -289,11 +311,16 @@ export class SettingsHost {
     this.#emit()
   }
 
+  /** Puts each list that used the host's own track back to its default. */
   async #resetCustomChoices(): Promise<void> {
     const { settings, log } = this.deps
     if (settings.get(SettingsKey.soundtrack) === 'custom') {
       log.change('SoundPlayer.soundtrack', 'custom', DEFAULT_SOUNDTRACK)
       await settings.set(SettingsKey.soundtrack, DEFAULT_SOUNDTRACK)
+    }
+    if (settings.get(SettingsKey.finalSoundtrack) === 'custom') {
+      log.change('SoundPlayer.finalSoundtrack', 'custom', DEFAULT_FINAL_SOUNDTRACK)
+      await settings.set(SettingsKey.finalSoundtrack, DEFAULT_FINAL_SOUNDTRACK)
     }
   }
 

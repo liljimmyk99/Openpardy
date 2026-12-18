@@ -551,7 +551,7 @@ export class GameHost {
     const cue = soundCueEntering(phase)
     this.#deps.log.debug(`state: Sound cue for ${describe(phaseLabel(phase))}`)
     this.#deps.sound({ kind: 'stop', effect: 'timer_warning' })
-    this.#deps.sound({ kind: 'music', on: cue.playsMusic })
+    this.#deps.sound({ kind: 'music', music: cue.music ?? null })
     if (cue.effect !== undefined) {
       this.#deps.sound({ kind: 'play', effect: cue.effect, fromSeconds: 0 })
     }

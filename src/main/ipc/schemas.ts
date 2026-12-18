@@ -88,6 +88,7 @@ const settingsIntentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('setSoundEffectsEnabled'), enabled: z.boolean() }),
   z.object({ type: z.literal('setMusicEnabled'), enabled: z.boolean() }),
   z.object({ type: z.literal('setSoundtrack'), track: soundtrack }),
+  z.object({ type: z.literal('setFinalSoundtrack'), track: soundtrack }),
   z.object({
     type: z.literal('setMusicVolume'),
     volume: z.number().min(0).max(1),

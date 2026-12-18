@@ -149,15 +149,19 @@ describe('GameHost', () => {
 
   it('plays the cue for each phase while a game is selected', async () => {
     const { host, sounds, last } = await startedGame()
-    expect(sounds).toContainEqual({ kind: 'music', on: true })
+    expect(sounds).toContainEqual({ kind: 'music', music: 'board' })
     sounds.length = 0
     await host.dispatch({ type: 'showFinalOpenpardy' })
     expect(last().game.phase).toBe('finalOpenpardyCategory')
     expect(sounds).toEqual([
       { kind: 'stop', effect: 'timer_warning' },
-      { kind: 'music', on: false },
+      { kind: 'music', music: null },
       { kind: 'play', effect: 'final_openpardy', fromSeconds: 0 },
     ])
+    // The Final question loops the Final music while teams write.
+    await host.dispatch({ type: 'revealFinalOpenpardyQuestion' })
+    expect(last().game.phase).toBe('finalOpenpardyQuestion')
+    expect(sounds.at(-1)).toEqual({ kind: 'music', music: 'final' })
   })
 
   it('plays the wrong-answer sound when a score is marked wrong', async () => {

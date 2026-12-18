@@ -39,6 +39,7 @@ const DEFAULTS: SoundSettingsView = {
   effectsEnabled: true,
   musicEnabled: true,
   soundtrack: 'boardRoom',
+  finalSoundtrack: 'suddenDeathFinale',
   musicVolume: 0.25,
   previewing: null,
   customTrack: null,
@@ -91,7 +92,7 @@ describe('SoundPlayerTests', () => {
 
   it('preview toggles off and the board music waits for it', () => {
     const { player, audio, apply } = setup()
-    player.handle({ kind: 'music', on: true })
+    player.handle({ kind: 'music', music: 'board' })
     apply({ previewing: 'retroArcade' })
     expect(audio('track:boardRoom')?.paused).toBe(true)
     expect(audio('track:retroArcade')).toMatchObject({ paused: false, loop: false, volume: 0.25 })
@@ -114,25 +115,37 @@ describe('SoundPlayer', () => {
 
   it('loops the chosen soundtrack at the music volume and does not restart it', () => {
     const { player, audio } = setup()
-    player.handle({ kind: 'music', on: true })
-    player.handle({ kind: 'music', on: true })
+    player.handle({ kind: 'music', music: 'board' })
+    player.handle({ kind: 'music', music: 'board' })
     const music = audio('track:boardRoom')
     expect(music).toMatchObject({ loop: true, volume: 0.25, paused: false, plays: 1 })
-    player.handle({ kind: 'music', on: false })
+    player.handle({ kind: 'music', music: null })
     expect(music?.paused).toBe(true)
   })
 
   it('switches the loop straight away when another soundtrack is chosen', () => {
     const { player, audio, apply } = setup()
-    player.handle({ kind: 'music', on: true })
+    player.handle({ kind: 'music', music: 'board' })
     apply({ soundtrack: 'loungeKeys' })
     expect(audio('track:boardRoom')?.paused).toBe(true)
     expect(audio('track:loungeKeys')).toMatchObject({ loop: true, paused: false })
   })
 
+  it('the Final question loops the Final soundtrack, switching from the board music', () => {
+    const { player, audio, apply } = setup()
+    player.handle({ kind: 'music', music: 'board' })
+    player.handle({ kind: 'music', music: 'final' })
+    expect(audio('track:boardRoom')?.paused).toBe(true)
+    expect(audio('track:suddenDeathFinale')).toMatchObject({ loop: true, paused: false })
+    apply({ finalSoundtrack: 'lastTally' })
+    expect(audio('track:lastTally')?.paused).toBe(false)
+    player.handle({ kind: 'music', music: null })
+    expect(audio('track:lastTally')?.paused).toBe(true)
+  })
+
   it('applies the music volume to the playing loop', () => {
     const { player, audio, apply } = setup()
-    player.handle({ kind: 'music', on: true })
+    player.handle({ kind: 'music', music: 'board' })
     apply({ musicVolume: 0.8 })
     expect(audio('track:boardRoom')?.volume).toBe(0.8)
   })
@@ -148,7 +161,7 @@ describe('SoundPlayer', () => {
 
   it('turning effects off stops them and keeps them silent', () => {
     const { player, audio, apply } = setup()
-    player.handle({ kind: 'music', on: true })
+    player.handle({ kind: 'music', music: 'board' })
     player.play('incorrect')
     apply({ effectsEnabled: false })
     expect(audio(effect('incorrect'))?.paused).toBe(true)
@@ -160,7 +173,7 @@ describe('SoundPlayer', () => {
   it('the music switch stops and restarts the board music', () => {
     const { player, audio, apply } = setup()
     apply({ musicEnabled: false })
-    player.handle({ kind: 'music', on: true })
+    player.handle({ kind: 'music', music: 'board' })
     expect(audio('track:boardRoom')).toBeUndefined()
     apply({ musicEnabled: true })
     expect(audio('track:boardRoom')?.paused).toBe(false)
@@ -168,7 +181,7 @@ describe('SoundPlayer', () => {
 
   it('stopAll stops everything and forgets the music', () => {
     const { player, created, audio, apply } = setup()
-    player.handle({ kind: 'music', on: true })
+    player.handle({ kind: 'music', music: 'board' })
     player.play('incorrect')
     player.handle({ kind: 'stopAll' })
     expect(created.every((each) => each.paused)).toBe(true)
@@ -179,7 +192,7 @@ describe('SoundPlayer', () => {
 
   it("plays the host's own track and reloads it when it is replaced", () => {
     const { player, audio, apply } = setup()
-    player.handle({ kind: 'music', on: true })
+    player.handle({ kind: 'music', music: 'board' })
     apply({
       soundtrack: 'custom',
       customTrack: { name: 'a.mp3', url: 'openpardy-music://custom/1' },

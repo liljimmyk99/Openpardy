@@ -3,9 +3,11 @@ import { ALL_PHASES } from '../model/phase'
 import { soundCueEntering } from './soundCue'
 
 describe('soundCueEntering', () => {
-  it('plays music on the board only', () => {
+  it('board and Final question have their own music, other phases none', () => {
     for (const phase of ALL_PHASES) {
-      expect(soundCueEntering(phase).playsMusic, phase).toBe(phase === 'board')
+      const expected =
+        phase === 'board' ? 'board' : phase === 'finalOpenpardyQuestion' ? 'final' : undefined
+      expect(soundCueEntering(phase).music, phase).toBe(expected)
     }
   })
 

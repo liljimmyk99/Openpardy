@@ -518,7 +518,7 @@ below are under `renderer/windows/` unless they start with `components/`.
 |---|---|
 | `Localizable.xcstrings` (499 keys) | `locales/en.json` via `scripts/import-xcstrings.ts` (keys kept; `%lld`/`%@` → `{0}`, `{1}`) |
 | `Assets.xcassets` (AccentColor, 16 Theme + 6 Team color sets, AppIcon) | `tokens.css` via `scripts/import-colors.ts` (light/dark variants); icons from `Macpardy-icon.svg` |
-| `Resources/Sounds/*.wav` | `resources/sounds/` |
+| `Resources/Sounds/*.wav`, `*.mp3` | `resources/sounds/` |
 | `Resources/Games/*.json` | `resources/games/` |
 | `Project.swift` (Tuist), Info.plist UTI + document types | `package.json` + `electron-builder.yml` (`fileAssociations` for `.openpardy`, `.macpardy`) |
 | `Config/Macpardy.entitlements` | none (see §5) |
@@ -740,10 +740,11 @@ one is possible.
 - [ ] Closing Control quits the app (with the editor prompt if needed)
 
 ### Sound
-- [x] Wrong answer, timer warning (last 5 s, resumes at offset, stops on pause/reset/phase, cut by added time), Daily Double, Final, board music (looped, quiet)
+- [x] Wrong answer, timer warning (last 5 s, resumes at offset, stops on pause/reset/phase, cut by added time), Daily Double, Final, board music (looped, quiet), Final question music
 - [x] Sound Effects / Background Music switches in toolbar menu and Settings stay in sync and persist
 - [x] Soundtrack choice (Board Room, Lounge Keys, Retro Arcade, Countdown Pulse), previews and music volume in the Sound menu and Settings, persisted
 - [x] Your own audio file: add (copied in, replaces, non-audio refused), remove (falls back), survives a restart
+- [x] The Thinking Room board track; Final Openpardy music (Sudden Death Finale default, The Last Tally, your file) loops during the Final question, chosen in the Sound menu and Settings
 
 ### Display animations
 - [ ] Board intro, clue flip, phase transitions (fade, DD scale + burst, Final slide), score roll with gold/red flash

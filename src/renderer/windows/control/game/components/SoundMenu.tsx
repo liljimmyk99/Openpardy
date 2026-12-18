@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { BOARD_SOUNDTRACKS, SOUNDTRACK_STRINGS } from '../../../../../core/sound/soundtrack'
+import {
+  BOARD_SOUNDTRACKS,
+  FINAL_SOUNDTRACKS,
+  SOUNDTRACK_STRINGS,
+} from '../../../../../core/sound/soundtrack'
 import buttons from '../../../../components/shared/buttons.module.css'
 import { LoggedButton } from '../../../../components/shared/logging/LoggedButton'
 import { MusicVolumeSlider } from '../../../../components/shared/sound/MusicVolumeSlider'
@@ -12,7 +16,8 @@ import styles from './SoundMenu.module.css'
 
 /**
  * The toolbar's Sound menu (Macpardy `SoundMenu`, drawn as the soundtrack picker design): the
- * Background Music and Sound Effects switches, the soundtrack with previews, the music volume,
+ * Background Music and Sound Effects switches, the board and Final Openpardy soundtracks with
+ * previews, the music volume,
  * Add Your Own… (the host's audio file) and a way to Settings › Sound. It edits the same
  * settings as Settings › Sound, so the two stay in step. A preview started here stops when the
  * menu closes.
@@ -99,6 +104,21 @@ export function SoundMenu() {
             disabled={!sound.musicEnabled}
             onPick={(track) => {
               sendSettings({ type: 'setSoundtrack', track })
+              if (!sound.musicEnabled) sendSettings({ type: 'setMusicEnabled', enabled: true })
+            }}
+          />
+          <h3 className={`${styles['divided']} ${styles['subheading']}`}>
+            {t('control.toolbar.sound.final_soundtrack')}
+          </h3>
+          <SoundtrackList
+            tracks={FINAL_SOUNDTRACKS}
+            customTrackName={sound.customTrack?.name}
+            selected={sound.finalSoundtrack}
+            previewing={sound.previewing}
+            location={`${location} › Final`}
+            disabled={!sound.musicEnabled}
+            onPick={(track) => {
+              sendSettings({ type: 'setFinalSoundtrack', track })
               if (!sound.musicEnabled) sendSettings({ type: 'setMusicEnabled', enabled: true })
             }}
           />
