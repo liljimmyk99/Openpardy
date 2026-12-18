@@ -24,19 +24,13 @@ test('your own audio file is added, plays from the Control window, survives a re
       'true',
     )
     // The page can load the kept copy through the music scheme (CSP media-src included).
-    const loaded = await control.evaluate(
-      () =>
-        new Promise<boolean>((resolve) => {
-          const audio = new Audio('openpardy-music://custom/1')
-          audio.addEventListener('canplaythrough', () => {
-            resolve(true)
-          })
-          audio.addEventListener('error', () => {
-            resolve(false)
-          })
-          audio.load()
-        }),
-    )
+    // A string, since the e2e project has no DOM types.
+    const loaded = await control.evaluate(`new Promise((resolve) => {
+      const audio = new Audio('openpardy-music://custom/1')
+      audio.addEventListener('canplaythrough', () => resolve(true))
+      audio.addEventListener('error', () => resolve(false))
+      audio.load()
+    })`)
     expect(loaded).toBe(true)
   } finally {
     await app.close()
