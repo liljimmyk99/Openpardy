@@ -224,6 +224,26 @@ describe('SoundPlayerTests (switches)', () => {
     expect(soundWith({ 'sound.soundtrack': 'custom' }).soundtrack(true)).toBe('custom')
   })
 
+  it('the Final soundtrack defaults to Sudden Death Finale and is remembered', () => {
+    expect(soundWith({}).finalSoundtrack(false)).toBe('suddenDeathFinale')
+    expect(soundWith({ 'sound.finalSoundtrack': 'lastTally' }).finalSoundtrack(false)).toBe(
+      'lastTally',
+    )
+  })
+
+  it('stored tracks from the wrong list fall back', () => {
+    expect(soundWith({ 'sound.soundtrack': 'lastTally' }).soundtrack(false)).toBe('boardRoom')
+    expect(soundWith({ 'sound.finalSoundtrack': 'loungeKeys' }).finalSoundtrack(false)).toBe(
+      'suddenDeathFinale',
+    )
+  })
+
+  it('a chosen custom Final track with no file falls back', () => {
+    const settings = soundWith({ 'sound.finalSoundtrack': 'custom' })
+    expect(settings.finalSoundtrack(false)).toBe('suddenDeathFinale')
+    expect(settings.finalSoundtrack(true)).toBe('custom')
+  })
+
   it('a stored volume is clamped to 0…1', () => {
     expect(soundWith({ 'sound.musicVolume': 4 }).musicVolume()).toBe(1)
     expect(soundWith({ 'sound.musicVolume': -1 }).musicVolume()).toBe(0)

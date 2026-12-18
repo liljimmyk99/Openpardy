@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { BOARD_SOUNDTRACKS } from '../../../../core/sound/soundtrack'
+import { BOARD_SOUNDTRACKS, FINAL_SOUNDTRACKS } from '../../../../core/sound/soundtrack'
 import type { SettingsView } from '../../../../shared/ipc'
 import buttons from '../../../components/shared/buttons.module.css'
 import { LoggedButton } from '../../../components/shared/logging/LoggedButton'
@@ -58,6 +58,21 @@ export function SoundSettingsPane({ settings }: { readonly settings: SettingsVie
         />
         <MusicVolumeSlider volume={settings.musicVolume} />
         <p className={styles['footer']}>{t('settings.sound.soundtrack_footer')}</p>
+      </section>
+
+      <h2 className={styles['header']}>{t('control.toolbar.sound.final_soundtrack')}</h2>
+      <section className={styles['section']}>
+        <SoundtrackList
+          tracks={FINAL_SOUNDTRACKS}
+          customTrackName={settings.customTrack?.name}
+          selected={settings.finalSoundtrack}
+          previewing={settings.previewing}
+          location="Settings › Sound › Final"
+          onPick={(track) => {
+            sendSettings({ type: 'setFinalSoundtrack', track })
+          }}
+        />
+        <p className={styles['footer']}>{t('settings.sound.final_soundtrack.footer')}</p>
       </section>
 
       <h2 className={styles['header']}>{t('settings.sound.your_track')}</h2>

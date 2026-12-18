@@ -7,6 +7,7 @@ import {
   boardSoundtrack,
   clampMusicVolume,
   DEFAULT_MUSIC_VOLUME,
+  finalSoundtrack,
   type Soundtrack,
 } from '../sound/soundtrack'
 import { prefixGraphemes } from '../text/graphemes'
@@ -29,6 +30,7 @@ export const SettingsKey = {
   soundEffectsEnabled: 'sound.effectsEnabled',
   musicEnabled: 'sound.musicEnabled',
   soundtrack: 'sound.soundtrack',
+  finalSoundtrack: 'sound.finalSoundtrack',
   musicVolume: 'sound.musicVolume',
 } as const
 
@@ -262,6 +264,8 @@ export interface SoundSettings {
   musicEnabled(): boolean
   /** The board music; an unknown value, or `custom` with no file, falls back to the default. */
   soundtrack(hasCustomTrack: boolean): Soundtrack
+  /** The Final Openpardy music, by the same rules from its own list. */
+  finalSoundtrack(hasCustomTrack: boolean): Soundtrack
   /** 0…1. */
   musicVolume(): number
 }
@@ -272,6 +276,8 @@ export function soundSettings(read: SettingsReader): SoundSettings {
       storedBoolean(read(SettingsKey.soundEffectsEnabled), DEFAULT_SOUND_EFFECTS_ENABLED),
     musicEnabled: () => storedBoolean(read(SettingsKey.musicEnabled), DEFAULT_MUSIC_ENABLED),
     soundtrack: (hasCustomTrack) => boardSoundtrack(read(SettingsKey.soundtrack), hasCustomTrack),
+    finalSoundtrack: (hasCustomTrack) =>
+      finalSoundtrack(read(SettingsKey.finalSoundtrack), hasCustomTrack),
     musicVolume: () => {
       const stored = read(SettingsKey.musicVolume)
       return typeof stored === 'number' ? clampMusicVolume(stored) : DEFAULT_MUSIC_VOLUME

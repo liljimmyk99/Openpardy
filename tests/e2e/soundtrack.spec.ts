@@ -19,10 +19,11 @@ test('your own audio file is added, plays from the Control window, survives a re
     await control.getByRole('button', { name: /^Music:/ }).click()
     await control.getByRole('button', { name: /Add Your Own/ }).click()
     await expect(control.getByRole('button', { name: 'Music: party mix.wav' })).toBeVisible()
-    await expect(control.getByRole('button', { name: /^party mix\.wav/ })).toHaveAttribute(
+    await expect(control.getByRole('button', { name: /^party mix\.wav/ }).first()).toHaveAttribute(
       'aria-pressed',
       'true',
     )
+    // (.first(): the board list; the Final list offers it too.)
     // The page can load the kept copy through the music scheme (CSP media-src included).
     // A string, since the e2e project has no DOM types.
     const loaded = await control.evaluate(`new Promise((resolve) => {
@@ -43,7 +44,7 @@ test('your own audio file is added, plays from the Control window, survives a re
     const settingsPromise = app.waitForEvent('window')
     await clickMenu(app, 'app.settings')
     const settings = await settingsPromise
-    await expect(settings.getByRole('button', { name: /^party mix\.wav/ })).toHaveAttribute(
+    await expect(settings.getByRole('button', { name: /^party mix\.wav/ }).first()).toHaveAttribute(
       'aria-pressed',
       'true',
     )

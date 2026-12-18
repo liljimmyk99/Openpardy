@@ -11,6 +11,7 @@ import type { GameStoreState, ScoreReason } from '../core/game/gameStore'
 import type { LogCategory, LogLevel } from '../core/logging/logEntry'
 import type { BoardDirection, BoardPosition } from '../core/model/boardNavigator'
 import type { SoundEffect } from '../core/sound/soundEffect'
+import type { MusicCue } from '../core/sound/soundCue'
 import type { Soundtrack } from '../core/sound/soundtrack'
 
 export const IpcChannel = {
@@ -258,7 +259,8 @@ export type SoundCommand =
   | { readonly kind: 'play'; readonly effect: SoundEffect; readonly fromSeconds: number }
   | { readonly kind: 'stop'; readonly effect: SoundEffect }
   | { readonly kind: 'stopAll' }
-  | { readonly kind: 'music'; readonly on: boolean }
+  /** Which loop the game wants now; null for none. */
+  | { readonly kind: 'music'; readonly music: MusicCue | null }
 
 /** Where the buzzer server runs. */
 export type BuzzerServerModeView = 'builtIn' | 'external'
@@ -276,6 +278,8 @@ export interface SettingsView {
     readonly effectsEnabled: boolean
     readonly musicEnabled: boolean
     readonly soundtrack: Soundtrack
+    /** The music while teams write their Final Openpardy answers. */
+    readonly finalSoundtrack: Soundtrack
     /** 0…1. */
     readonly musicVolume: number
     /** The track playing as a preview (the board music waits meanwhile), if any. */
@@ -319,6 +323,7 @@ export type SettingsIntent =
   | { readonly type: 'setSoundEffectsEnabled'; readonly enabled: boolean }
   | { readonly type: 'setMusicEnabled'; readonly enabled: boolean }
   | { readonly type: 'setSoundtrack'; readonly track: Soundtrack }
+  | { readonly type: 'setFinalSoundtrack'; readonly track: Soundtrack }
   /** Sent while a volume slider moves; `done` on release, which is when it's logged. */
   | { readonly type: 'setMusicVolume'; readonly volume: number; readonly done: boolean }
   /** Plays `track` once through, or stops it if it's the one previewing. */

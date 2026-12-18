@@ -177,6 +177,7 @@ describe('SettingsHost', () => {
       effectsEnabled: true,
       musicEnabled: true,
       soundtrack: 'boardRoom',
+      finalSoundtrack: 'suddenDeathFinale',
       musicVolume: 0.25,
       previewing: null,
       customTrack: null,
@@ -208,14 +209,27 @@ describe('SettingsHost', () => {
     expect(host.view().sound).toMatchObject({ soundtrack: 'boardRoom', customTrack: null })
   })
 
+  it('stores the Final soundtrack and refuses tracks from the wrong list', async () => {
+    const { host, baseDirectory } = await setup()
+    await host.dispatch({ type: 'setFinalSoundtrack', track: 'lastTally' })
+    await host.dispatch({ type: 'setFinalSoundtrack', track: 'loungeKeys' })
+    await host.dispatch({ type: 'setSoundtrack', track: 'lastTally' })
+    const reopened = await SettingsStore.open({ baseDirectory })
+    expect(reopened.soundSettings().finalSoundtrack(false)).toBe('lastTally')
+    expect(reopened.soundSettings().soundtrack(false)).toBe('boardRoom')
+  })
+
   it('removing the chosen track falls back to the default', async () => {
     const { host, picker, audioFile } = await setup()
     picker.next = await audioFile('one.mp3')
     await host.dispatch({ type: 'addCustomTrack' })
+    await host.dispatch({ type: 'setFinalSoundtrack', track: 'custom' })
+    expect(host.view().sound.finalSoundtrack).toBe('custom')
     await host.dispatch({ type: 'togglePreview', track: 'custom' })
     await host.dispatch({ type: 'removeCustomTrack' })
     expect(host.view().sound).toMatchObject({
       soundtrack: 'boardRoom',
+      finalSoundtrack: 'suddenDeathFinale',
       customTrack: null,
       previewing: null,
     })
