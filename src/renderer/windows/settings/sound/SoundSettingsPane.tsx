@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { BOARD_SOUNDTRACKS } from '../../../../core/sound/soundtrack'
 import type { SettingsView } from '../../../../shared/ipc'
+import buttons from '../../../components/shared/buttons.module.css'
+import { LoggedButton } from '../../../components/shared/logging/LoggedButton'
 import { MusicVolumeSlider } from '../../../components/shared/sound/MusicVolumeSlider'
 import { SoundtrackList } from '../../../components/shared/sound/SoundtrackRow'
 import { sendSettings } from '../../../hooks/useSettings'
@@ -46,6 +48,7 @@ export function SoundSettingsPane({ settings }: { readonly settings: SettingsVie
       <section className={styles['section']}>
         <SoundtrackList
           tracks={BOARD_SOUNDTRACKS}
+          customTrackName={settings.customTrack?.name}
           selected={settings.soundtrack}
           previewing={settings.previewing}
           location="Settings › Sound"
@@ -55,6 +58,36 @@ export function SoundSettingsPane({ settings }: { readonly settings: SettingsVie
         />
         <MusicVolumeSlider volume={settings.musicVolume} />
         <p className={styles['footer']}>{t('settings.sound.soundtrack_footer')}</p>
+      </section>
+
+      <h2 className={styles['header']}>{t('settings.sound.your_track')}</h2>
+      <section className={styles['section']}>
+        {settings.customTrack !== null && (
+          <p className={styles['radio']}>{settings.customTrack.name}</p>
+        )}
+        <div className={styles['row']}>
+          <LoggedButton
+            location="Settings › Sound › Add audio file"
+            className={buttons['button']}
+            onClick={() => {
+              sendSettings({ type: 'addCustomTrack' })
+            }}
+          >
+            {t('settings.sound.add_track')}
+          </LoggedButton>
+          {settings.customTrack !== null && (
+            <LoggedButton
+              location="Settings › Sound › Remove audio file"
+              className={`${buttons['button']} ${buttons['destructive']}`}
+              onClick={() => {
+                sendSettings({ type: 'removeCustomTrack' })
+              }}
+            >
+              {t('settings.sound.remove_track')}
+            </LoggedButton>
+          )}
+        </div>
+        <p className={styles['footer']}>{t('settings.sound.your_track.footer')}</p>
       </section>
     </>
   )

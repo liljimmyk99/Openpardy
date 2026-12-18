@@ -1,4 +1,4 @@
-import { mkdtemp } from 'node:fs/promises'
+import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -7,16 +7,35 @@ import type { SettingsView } from '../../shared/ipc'
 import { AppLogger } from '../logging/AppLogger'
 import { InMemoryHostTokenStore } from '../persistence/HostTokenStore'
 import { SettingsStore } from '../persistence/SettingsStore'
+import { CustomTrackStore, NotAudioError } from '../sound/CustomTrackStore'
 import { SettingsHost } from './SettingsHost'
+
+const MP3 = Buffer.from([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 0])
 
 async function setup() {
   const baseDirectory = await mkdtemp(path.join(tmpdir(), 'openpardy-settings-'))
   const settings = await SettingsStore.open({ baseDirectory })
   const tokenStore = new InMemoryHostTokenStore()
-  const host = new SettingsHost({ settings, tokenStore, log: AppLogger.control })
+  const customTrack = await CustomTrackStore.open({ baseDirectory })
+  /** What the fake file picker returns next. */
+  const picker: { next: string | undefined } = { next: undefined }
+  const failures: unknown[] = []
+  const host = new SettingsHost({
+    settings,
+    tokenStore,
+    customTrack,
+    pickAudioFile: () => Promise.resolve(picker.next),
+    addTrackFailed: (error) => failures.push(error),
+    log: AppLogger.control,
+  })
   const views: SettingsView[] = []
   host.subscribe((view) => views.push(view))
-  return { baseDirectory, settings, tokenStore, host, views }
+  const audioFile = async (name: string, bytes: Buffer = MP3) => {
+    const file = path.join(baseDirectory, name)
+    await writeFile(file, bytes)
+    return file
+  }
+  return { baseDirectory, settings, tokenStore, host, views, picker, failures, audioFile }
 }
 
 describe('SettingsHost', () => {
@@ -160,12 +179,56 @@ describe('SettingsHost', () => {
       soundtrack: 'boardRoom',
       musicVolume: 0.25,
       previewing: null,
+      customTrack: null,
     })
     await host.dispatch({ type: 'setSoundtrack', track: 'loungeKeys' })
     await host.dispatch({ type: 'setMusicVolume', volume: 0.4567, done: true })
     const reopened = await SettingsStore.open({ baseDirectory })
-    expect(reopened.soundSettings().soundtrack()).toBe('loungeKeys')
+    expect(reopened.soundSettings().soundtrack(false)).toBe('loungeKeys')
     expect(reopened.soundSettings().musicVolume()).toBe(0.46)
+  })
+
+  it('adding an audio file copies it, chooses it and serves it', async () => {
+    const { host, picker, audioFile } = await setup()
+    picker.next = await audioFile('party mix.mp3')
+    await host.dispatch({ type: 'addCustomTrack' })
+    expect(host.view().sound.soundtrack).toBe('custom')
+    expect(host.view().sound.customTrack).toEqual({
+      name: 'party mix.mp3',
+      url: expect.stringMatching(/^openpardy-music:\/\/custom\/\d+$/) as string,
+    })
+  })
+
+  it('a cancelled picker changes nothing; a non-audio file is refused', async () => {
+    const { host, picker, failures, audioFile } = await setup()
+    await host.dispatch({ type: 'addCustomTrack' })
+    picker.next = await audioFile('notes.pdf', Buffer.from('%PDF-1.7'))
+    await host.dispatch({ type: 'addCustomTrack' })
+    expect(failures).toEqual([expect.any(NotAudioError)])
+    expect(host.view().sound).toMatchObject({ soundtrack: 'boardRoom', customTrack: null })
+  })
+
+  it('removing the chosen track falls back to the default', async () => {
+    const { host, picker, audioFile } = await setup()
+    picker.next = await audioFile('one.mp3')
+    await host.dispatch({ type: 'addCustomTrack' })
+    await host.dispatch({ type: 'togglePreview', track: 'custom' })
+    await host.dispatch({ type: 'removeCustomTrack' })
+    expect(host.view().sound).toMatchObject({
+      soundtrack: 'boardRoom',
+      customTrack: null,
+      previewing: null,
+    })
+    await host.dispatch({ type: 'setSoundtrack', track: 'custom' })
+    expect(host.view().sound.soundtrack).toBe('boardRoom')
+  })
+
+  it('never logs the picked file beyond its name', async () => {
+    const { host, picker, audioFile, baseDirectory } = await setup()
+    picker.next = await audioFile('secret.mp3')
+    const log = await captureLogsAsync(() => host.dispatch({ type: 'addCustomTrack' }))
+    expect(log.messages.join('\n')).not.toContain(baseDirectory)
+    expect(log.messages).toContain('nav: Soundtrack file picked: secret.mp3')
   })
 
   it('follows a volume drag, but stores and logs it only on release', async () => {

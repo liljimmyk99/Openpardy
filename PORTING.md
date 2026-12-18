@@ -292,7 +292,7 @@ grace period resume, and the error codes. `client` sends `openpardy/<version>`.
 | `getifaddrs` (`LocalNetworkInterfaces`) | `os.networkInterfaces()` with the same preference rules | |
 | `ProcessInfo.beginActivity` (App Nap / idle sleep) | `powerSaveBlocker.start('prevent-app-suspension')` while the server runs | Plus `backgroundThrottling: false` on Control/Display |
 | `os.Logger` + Console.app | stdout + own JSONL log in `<userData>/Logs`; no system log | Run files are `openpardy-<UTC>.jsonl`; `system-info.txt` has `OS:` / `Machine:` instead of `macOS:` / `Mac model:`; the save panel's privacy note shows on macOS only, so the Logs window shows it on Windows and Linux |
-| `AVAudioPlayer` (`SoundPlayer`) | `HTMLAudioElement` in the Control renderer | `currentTime = offset` for the warning |
+| `AVAudioPlayer` (`SoundPlayer`) | `HTMLAudioElement` in the Control renderer | `currentTime = offset` for the warning; the host's own track is checked by its first bytes and served over `openpardy-music:`, and AIFF isn't accepted (Chromium can't play it) |
 | CoreImage QR | `qrcode` → data URL | |
 | ImageIO decode/downscale/re-encode | sharp (+ HEIC, BMP fallbacks) | D6 |
 | ZIPFoundation | fflate | |
@@ -360,6 +360,7 @@ Nested private types move with their parent unless listed.
 | `CSVImport/CSVImportDocuments` (`CSVTemplateDocument`, `MacpardyJSONBoardDocument`) | save-dialog helpers in `main/boards/FileService.ts` |
 | `Sound/SoundEffect`, `SoundCue` | `core/sound/soundEffect.ts` (+ `SoundSink`; `final_macpardy.wav` becomes `final_openpardy.wav`), `core/sound/soundCue.ts` |
 | `Sound/Soundtrack` | `core/sound/soundtrack.ts` (tracks, lists, defaults, volume clamp) |
+| `SoundPlayer.importCustomTrack` / `removeCustomTrack` | `main/sound/CustomTrackStore.ts` (`<userData>/Music`) + `core/sound/audioSniff.ts` (stands in for `AVAudioPlayer`'s check; no AIFF) + `main/sound/musicUrl.ts` (`openpardy-music:` scheme to the Control window) |
 | `Sound/SoundPlayer` | `renderer/sound/SoundPlayer.ts` (`<audio>`) + `useSoundPlayer.ts`; the settings (`sound.effectsEnabled`, `sound.musicEnabled`, `sound.soundtrack`, `sound.musicVolume`) are in `SettingsStore`, the preview in `main/settings/SettingsHost.ts` |
 | `AppLogger`, `MacpardyLogger` | `main/logging/AppLogger.ts` (`AppLogger.control/display/database/buzzer/network`); renderers log through `renderer/logging/log.ts` → IPC |
 | `Logging/LogEntry` (`LogLevel`, `LogCategory`) | `core/logging/logEntry.ts` |
@@ -742,6 +743,7 @@ one is possible.
 - [x] Wrong answer, timer warning (last 5 s, resumes at offset, stops on pause/reset/phase, cut by added time), Daily Double, Final, board music (looped, quiet)
 - [x] Sound Effects / Background Music switches in toolbar menu and Settings stay in sync and persist
 - [x] Soundtrack choice (Board Room, Lounge Keys, Retro Arcade, Countdown Pulse), previews and music volume in the Sound menu and Settings, persisted
+- [x] Your own audio file: add (copied in, replaces, non-audio refused), remove (falls back), survives a restart
 
 ### Display animations
 - [ ] Board intro, clue flip, phase transitions (fade, DD scale + burst, Final slide), score roll with gold/red flash

@@ -10,6 +10,7 @@ const SWATCHES: Readonly<Record<Soundtrack, string>> = {
   loungeKeys: 'var(--color-soundtrack-lounge-keys)',
   retroArcade: 'var(--color-soundtrack-retro-arcade)',
   countdownPulse: 'var(--color-soundtrack-countdown-pulse)',
+  custom: 'var(--color-soundtrack-custom)',
 }
 
 /**
@@ -18,6 +19,7 @@ const SWATCHES: Readonly<Record<Soundtrack, string>> = {
  */
 export function SoundtrackRow({
   track,
+  name,
   selected,
   previewing,
   location,
@@ -25,6 +27,8 @@ export function SoundtrackRow({
   onPreview,
 }: {
   readonly track: Soundtrack
+  /** Shown instead of the track's title: the file name of the host's own track. */
+  readonly name?: string | undefined
   readonly selected: boolean
   readonly previewing: boolean
   /** `Control › Toolbar › Sound` or `Settings › Sound`; the row adds the track. */
@@ -32,7 +36,7 @@ export function SoundtrackRow({
   readonly onPick: () => void
   readonly onPreview: () => void
 }) {
-  const title = t(SOUNDTRACK_STRINGS[track].title)
+  const title = name ?? t(SOUNDTRACK_STRINGS[track].title)
   return (
     <div className={styles['row']} data-selected={selected}>
       <LoggedButton
@@ -65,6 +69,7 @@ export function SoundtrackRow({
 /** A list of soundtrack choices; previews go through main so every window shows them. */
 export function SoundtrackList({
   tracks,
+  customTrackName,
   selected,
   previewing,
   location,
@@ -72,6 +77,8 @@ export function SoundtrackList({
   onPick,
 }: {
   readonly tracks: readonly Soundtrack[]
+  /** When set, the host's own track is offered after `tracks`. */
+  readonly customTrackName?: string | undefined
   readonly selected: Soundtrack
   readonly previewing: Soundtrack | null
   readonly location: string
@@ -80,10 +87,11 @@ export function SoundtrackList({
 }) {
   return (
     <div className={styles['list']} data-disabled={disabled}>
-      {tracks.map((track) => (
+      {[...tracks, ...(customTrackName === undefined ? [] : ['custom' as const])].map((track) => (
         <SoundtrackRow
           key={track}
           track={track}
+          name={track === 'custom' ? customTrackName : undefined}
           selected={track === selected}
           previewing={track === previewing}
           location={location}
