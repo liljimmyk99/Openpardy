@@ -1,5 +1,5 @@
 // Port of Macpardy's SoundPlayerTests (the phase cues are in core/sound/soundCue.test.ts and the
-// stored switches in core/settings/appSettings.test.ts), plus the player's own behaviour.
+// stored settings in core/settings/appSettings.test.ts), plus the player's own behaviour.
 import { describe, expect, it } from 'vitest'
 import { createLogger } from '../../core/logging/logger'
 import {
@@ -7,8 +7,9 @@ import {
   SOUND_FILE_EXTENSION,
   type SoundEffect,
 } from '../../core/sound/soundEffect'
-import { SOUND_URLS } from './soundUrls'
-import { SoundPlayer, type AudioLike } from './SoundPlayer'
+import { BUNDLED_SOUNDTRACKS, SOUNDTRACK_FILES } from '../../core/sound/soundtrack'
+import { SOUND_URLS, SOUNDTRACK_URLS } from './soundUrls'
+import { SoundPlayer, type AudioLike, type SoundSettingsView } from './SoundPlayer'
 
 class FakeAudio implements AudioLike {
   volume = 1
@@ -16,7 +17,11 @@ class FakeAudio implements AudioLike {
   currentTime = 0
   paused = true
   plays = 0
-  constructor(readonly duration = 5) {}
+  ended: (() => void) | undefined
+  constructor(
+    readonly url: string,
+    readonly duration = 5,
+  ) {}
   play(): Promise<void> {
     this.paused = false
     this.plays += 1
@@ -25,34 +30,73 @@ class FakeAudio implements AudioLike {
   pause(): void {
     this.paused = true
   }
+  addEventListener(_type: 'ended', listener: () => void): void {
+    this.ended = listener
+  }
 }
 
-function setup(options: { readonly missing?: SoundEffect } = {}) {
-  const audio = new Map<SoundEffect, FakeAudio>()
+const DEFAULTS: SoundSettingsView = {
+  effectsEnabled: true,
+  musicEnabled: true,
+  soundtrack: 'boardRoom',
+  musicVolume: 0.25,
+  previewing: null,
+}
+
+function setup(options: { readonly missing?: string } = {}) {
+  const created: FakeAudio[] = []
+  let previewEnded = 0
   const player = new SoundPlayer({
-    createAudio: (effect) => {
-      if (effect === options.missing) throw new Error('no file')
-      const fake = new FakeAudio()
-      audio.set(effect, fake)
+    createAudio: (url) => {
+      if (url === options.missing) throw new Error('no file')
+      const fake = new FakeAudio(url)
+      created.push(fake)
       return fake
+    },
+    effectUrl: (effect) => `effect:${effect}`,
+    trackUrl: (track) => `track:${track}`,
+    onPreviewEnded: () => {
+      previewEnded += 1
     },
     log: createLogger('control', { clock: { now: () => 0 }, sink: () => undefined }),
   })
-  return { player, audio }
+  const audio = (url: string) => created.filter((each) => each.url === url).at(-1)
+  const apply = (changes: Partial<SoundSettingsView>) => {
+    player.apply({ ...player.settings, ...changes })
+  }
+  return { player, created, audio, apply, previewEnded: () => previewEnded }
 }
 
+const effect = (name: SoundEffect) => `effect:${name}`
+
 describe('SoundPlayerTests', () => {
-  // Each URL is a Vite import of resources/sounds/<effect>.wav: a missing file fails the import.
+  // Each URL is a Vite import of a file in resources/sounds: a missing file fails the import.
   it('every sound ships in the app resources', () => {
-    for (const effect of ALL_SOUND_EFFECTS) {
-      expect(SOUND_URLS[effect], effect).toContain(`${effect}.${SOUND_FILE_EXTENSION}`)
+    for (const each of ALL_SOUND_EFFECTS) {
+      expect(SOUND_URLS[each], each).toContain(`${each}.${SOUND_FILE_EXTENSION}`)
+    }
+  })
+
+  it('every soundtrack ships in the app resources', () => {
+    for (const track of BUNDLED_SOUNDTRACKS) {
+      expect(SOUNDTRACK_URLS[track], track).toContain(SOUNDTRACK_FILES[track])
     }
   })
 
   it('sounds are on by default', () => {
     const { player } = setup()
-    expect(player.effectsEnabled).toBe(true)
-    expect(player.musicEnabled).toBe(true)
+    expect(player.settings).toEqual(DEFAULTS)
+  })
+
+  it('preview toggles off and the board music waits for it', () => {
+    const { player, audio, apply } = setup()
+    player.handle({ kind: 'music', on: true })
+    apply({ previewing: 'retroArcade' })
+    expect(audio('track:boardRoom')?.paused).toBe(true)
+    expect(audio('track:retroArcade')).toMatchObject({ paused: false, loop: false, volume: 0.25 })
+    apply({ previewing: null })
+    expect(audio('track:retroArcade')?.paused).toBe(true)
+    expect(audio('track:boardRoom')?.paused).toBe(false)
   })
 })
 
@@ -60,62 +104,80 @@ describe('SoundPlayer', () => {
   it('plays an effect from an offset, clamped to its length', () => {
     const { player, audio } = setup()
     player.handle({ kind: 'play', effect: 'timer_warning', fromSeconds: 2.5 })
-    expect(audio.get('timer_warning')).toMatchObject({ currentTime: 2.5, paused: false })
+    expect(audio(effect('timer_warning'))).toMatchObject({ currentTime: 2.5, paused: false })
     player.handle({ kind: 'play', effect: 'timer_warning', fromSeconds: 99 })
-    expect(audio.get('timer_warning')?.currentTime).toBe(5)
+    expect(audio(effect('timer_warning'))?.currentTime).toBe(5)
     player.handle({ kind: 'stop', effect: 'timer_warning' })
-    expect(audio.get('timer_warning')?.paused).toBe(true)
+    expect(audio(effect('timer_warning'))?.paused).toBe(true)
   })
 
-  it('loops the music quietly and does not restart it while it plays', () => {
+  it('loops the chosen soundtrack at the music volume and does not restart it', () => {
     const { player, audio } = setup()
     player.handle({ kind: 'music', on: true })
     player.handle({ kind: 'music', on: true })
-    const music = audio.get('background_music')
+    const music = audio('track:boardRoom')
     expect(music).toMatchObject({ loop: true, volume: 0.25, paused: false, plays: 1 })
     player.handle({ kind: 'music', on: false })
     expect(music?.paused).toBe(true)
   })
 
-  it('never plays music as an effect', () => {
-    const { player, audio } = setup()
-    player.play('background_music')
-    expect(audio.has('background_music')).toBe(false)
+  it('switches the loop straight away when another soundtrack is chosen', () => {
+    const { player, audio, apply } = setup()
+    player.handle({ kind: 'music', on: true })
+    apply({ soundtrack: 'loungeKeys' })
+    expect(audio('track:boardRoom')?.paused).toBe(true)
+    expect(audio('track:loungeKeys')).toMatchObject({ loop: true, paused: false })
+  })
+
+  it('applies the music volume to the playing loop', () => {
+    const { player, audio, apply } = setup()
+    player.handle({ kind: 'music', on: true })
+    apply({ musicVolume: 0.8 })
+    expect(audio('track:boardRoom')?.volume).toBe(0.8)
+  })
+
+  it('tells main when a preview ends or cannot load', () => {
+    const { audio, apply, previewEnded } = setup({ missing: 'track:countdownPulse' })
+    apply({ previewing: 'loungeKeys' })
+    audio('track:loungeKeys')?.ended?.()
+    expect(previewEnded()).toBe(1)
+    apply({ previewing: 'countdownPulse' })
+    expect(previewEnded()).toBe(2)
   })
 
   it('turning effects off stops them and keeps them silent', () => {
-    const { player, audio } = setup()
+    const { player, audio, apply } = setup()
     player.handle({ kind: 'music', on: true })
     player.play('incorrect')
-    player.setSwitches({ effectsEnabled: false, musicEnabled: true })
-    expect(audio.get('incorrect')?.paused).toBe(true)
-    expect(audio.get('background_music')?.paused).toBe(false)
+    apply({ effectsEnabled: false })
+    expect(audio(effect('incorrect'))?.paused).toBe(true)
+    expect(audio('track:boardRoom')?.paused).toBe(false)
     player.play('daily_double')
-    expect(audio.has('daily_double')).toBe(false)
+    expect(audio(effect('daily_double'))).toBeUndefined()
   })
 
   it('the music switch stops and restarts the board music', () => {
-    const { player, audio } = setup()
-    player.setSwitches({ effectsEnabled: true, musicEnabled: false })
+    const { player, audio, apply } = setup()
+    apply({ musicEnabled: false })
     player.handle({ kind: 'music', on: true })
-    expect(audio.has('background_music')).toBe(false)
-    player.setSwitches({ effectsEnabled: true, musicEnabled: true })
-    expect(audio.get('background_music')?.paused).toBe(false)
+    expect(audio('track:boardRoom')).toBeUndefined()
+    apply({ musicEnabled: true })
+    expect(audio('track:boardRoom')?.paused).toBe(false)
   })
 
   it('stopAll stops everything and forgets the music', () => {
-    const { player, audio } = setup()
+    const { player, created, audio, apply } = setup()
     player.handle({ kind: 'music', on: true })
     player.play('incorrect')
     player.handle({ kind: 'stopAll' })
-    expect([...audio.values()].every((each) => each.paused)).toBe(true)
-    player.setSwitches({ effectsEnabled: true, musicEnabled: false })
-    player.setSwitches({ effectsEnabled: true, musicEnabled: true })
-    expect(audio.get('background_music')?.paused).toBe(true)
+    expect(created.every((each) => each.paused)).toBe(true)
+    apply({ musicEnabled: false })
+    apply({ musicEnabled: true })
+    expect(audio('track:boardRoom')?.paused).toBe(true)
   })
 
   it('skips a sound that cannot load', () => {
-    const { player } = setup({ missing: 'incorrect' })
+    const { player } = setup({ missing: effect('incorrect') })
     expect(() => {
       player.play('incorrect')
     }).not.toThrow()

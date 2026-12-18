@@ -23,6 +23,7 @@ import {
   TEAM_NAME_MAX_LENGTH,
 } from '../../core/settings/appSettings'
 import { TEAM_MAX_COUNT } from '../../core/model/team'
+import { clampMusicVolume, type Soundtrack } from '../../core/sound/soundtrack'
 import type { Logger } from '../../core/logging/logger'
 import type { SettingsIntent, SettingsView } from '../../shared/ipc'
 import type { HostTokenStore } from '../persistence/HostTokenStore'
@@ -36,6 +37,9 @@ export interface SettingsHostDeps {
 
 export class SettingsHost {
   readonly #listeners = new Set<(view: SettingsView) => void>()
+  /** Not stored: a preview ends with the screen that started it. */
+  #previewing: Soundtrack | null = null
+  #draggedVolume: number | undefined
 
   constructor(private readonly deps: SettingsHostDeps) {
     deps.settings.onChange(() => {
@@ -49,7 +53,13 @@ export class SettingsHost {
     const game = this.deps.settings.gameSettings()
     const sound = this.deps.settings.soundSettings()
     return {
-      sound: { effectsEnabled: sound.effectsEnabled(), musicEnabled: sound.musicEnabled() },
+      sound: {
+        effectsEnabled: sound.effectsEnabled(),
+        musicEnabled: sound.musicEnabled(),
+        soundtrack: sound.soundtrack(),
+        musicVolume: this.#draggedVolume ?? sound.musicVolume(),
+        previewing: this.#previewing,
+      },
       game: {
         questionTimerSeconds: game.questionTimerSeconds(),
         questionTimerRange: { ...QUESTION_TIMER_RANGE, step: QUESTION_TIMER_STEP },
@@ -105,6 +115,30 @@ export class SettingsHost {
           intent.enabled,
         )
         await settings.set(SettingsKey.musicEnabled, intent.enabled)
+        return
+      case 'setSoundtrack':
+        log.change('SoundPlayer.soundtrack', settings.soundSettings().soundtrack(), intent.track)
+        await settings.set(SettingsKey.soundtrack, intent.track)
+        return
+      case 'setMusicVolume': {
+        const volume = Math.round(clampMusicVolume(intent.volume) * 100) / 100
+        // While the slider moves the music follows it; the file and the log wait for release.
+        if (!intent.done) {
+          this.#draggedVolume = volume
+          this.#emit()
+          return
+        }
+        this.#draggedVolume = undefined
+        log.state(`SoundPlayer.musicVolume: ${Math.round(volume * 100)}%`)
+        await settings.set(SettingsKey.musicVolume, volume)
+        this.#emit()
+        return
+      }
+      case 'togglePreview':
+        this.#setPreviewing(this.#previewing === intent.track ? null : intent.track)
+        return
+      case 'stopPreview':
+        this.#setPreviewing(null)
         return
       case 'setQuestionTimerSeconds': {
         const seconds = clampQuestionTimerSeconds(intent.seconds)
@@ -187,6 +221,20 @@ export class SettingsHost {
         this.#emit()
         return
     }
+  }
+
+  /** Ends any preview, e.g. when the Settings window closes. */
+  stopPreview(): void {
+    this.#setPreviewing(null)
+  }
+
+  #setPreviewing(track: Soundtrack | null): void {
+    if (track === this.#previewing) return
+    this.deps.log.state(
+      track === null ? 'Soundtrack preview stopped' : `Soundtrack preview: ${track}`,
+    )
+    this.#previewing = track
+    this.#emit()
   }
 
   #emit(): void {

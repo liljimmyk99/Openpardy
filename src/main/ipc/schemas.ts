@@ -8,6 +8,7 @@ import { LOG_LEVELS, type LogCategory } from '../../core/logging/logEntry'
 import { CATEGORIES_PER_ROUND, CLUES_PER_CATEGORY } from '../../core/board/boardDraft'
 import { MAX_IMAGE_ENTRY_BYTES } from '../boards/BoardPackage'
 import { TEAM_MAX_COUNT } from '../../core/model/team'
+import { isSoundtrack } from '../../core/sound/soundtrack'
 import type {
   AppIntent,
   BoardOpenAnswer,
@@ -21,6 +22,7 @@ import type {
 const id = z.string().min(1).max(128)
 const amount = z.number().int().min(-1_000_000_000).max(1_000_000_000)
 const boardIndex = z.number().int().min(0).max(99)
+const soundtrack = z.string().refine(isSoundtrack)
 
 const intentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('playBuiltIn'), gameId: z.string().min(1).max(255) }),
@@ -85,6 +87,14 @@ const intentSchema = z.discriminatedUnion('type', [
 const settingsIntentSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('setSoundEffectsEnabled'), enabled: z.boolean() }),
   z.object({ type: z.literal('setMusicEnabled'), enabled: z.boolean() }),
+  z.object({ type: z.literal('setSoundtrack'), track: soundtrack }),
+  z.object({
+    type: z.literal('setMusicVolume'),
+    volume: z.number().min(0).max(1),
+    done: z.boolean(),
+  }),
+  z.object({ type: z.literal('togglePreview'), track: soundtrack }),
+  z.object({ type: z.literal('stopPreview') }),
   z.object({
     type: z.literal('setQuestionTimerSeconds'),
     seconds: z.number().int().min(0).max(10_000),

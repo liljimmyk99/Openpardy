@@ -11,6 +11,7 @@ import type { GameStoreState, ScoreReason } from '../core/game/gameStore'
 import type { LogCategory, LogLevel } from '../core/logging/logEntry'
 import type { BoardDirection, BoardPosition } from '../core/model/boardNavigator'
 import type { SoundEffect } from '../core/sound/soundEffect'
+import type { Soundtrack } from '../core/sound/soundtrack'
 
 export const IpcChannel = {
   /** main → window: `AppView`, on every change and once on subscribe. */
@@ -274,6 +275,11 @@ export interface SettingsView {
   readonly sound: {
     readonly effectsEnabled: boolean
     readonly musicEnabled: boolean
+    readonly soundtrack: Soundtrack
+    /** 0…1. */
+    readonly musicVolume: number
+    /** The track playing as a preview (the board music waits meanwhile), if any. */
+    readonly previewing: Soundtrack | null
   }
   readonly game: {
     readonly questionTimerSeconds: number
@@ -310,6 +316,13 @@ export interface SettingsView {
 export type SettingsIntent =
   | { readonly type: 'setSoundEffectsEnabled'; readonly enabled: boolean }
   | { readonly type: 'setMusicEnabled'; readonly enabled: boolean }
+  | { readonly type: 'setSoundtrack'; readonly track: Soundtrack }
+  /** Sent while a volume slider moves; `done` on release, which is when it's logged. */
+  | { readonly type: 'setMusicVolume'; readonly volume: number; readonly done: boolean }
+  /** Plays `track` once through, or stops it if it's the one previewing. */
+  | { readonly type: 'togglePreview'; readonly track: Soundtrack }
+  /** The preview ended, or the screen showing it closed. */
+  | { readonly type: 'stopPreview' }
   | { readonly type: 'setQuestionTimerSeconds'; readonly seconds: number }
   | { readonly type: 'setFinalTimerSeconds'; readonly seconds: number }
   | { readonly type: 'setResponseSeconds'; readonly seconds: number }

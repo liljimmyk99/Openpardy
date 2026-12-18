@@ -19,6 +19,11 @@ test('Settings panes change, stay in step with the Sound menu, and persist', asy
       'true',
     )
     await settings.getByLabel('Background Music').uncheck()
+    await settings.getByRole('button', { name: /^Retro Arcade/ }).click()
+    await expect(settings.getByRole('button', { name: /^Retro Arcade/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
 
     // Game: timers step by 5, the Display switch, starting teams and a name.
     await settings.getByRole('tab', { name: 'Game' }).click()
@@ -37,15 +42,21 @@ test('Settings panes change, stay in step with the Sound menu, and persist', asy
     await expect(name).toHaveValue('Cats')
     await settings.close()
 
-    // The toolbar's Sound menu shows the same switches.
+    // The toolbar's Sound menu shows the same settings.
     await control.getByRole('button', { name: /^Play/ }).click()
     await control.getByRole('dialog').getByRole('button', { name: 'Classic Game 1' }).click()
     await expect(control.locator('[data-phase="setup"]')).toBeAttached()
-    await control.getByRole('button', { name: /Sound/ }).click()
-    await expect(
-      control.getByRole('menuitemcheckbox', { name: 'Background Music' }),
-    ).not.toBeChecked()
-    await expect(control.getByRole('menuitemcheckbox', { name: 'Sound Effects' })).toBeChecked()
+    await control.getByRole('button', { name: 'Music: Off' }).click()
+    await expect(control.getByRole('switch', { name: 'Background Music' })).not.toBeChecked()
+    await expect(control.getByRole('switch', { name: 'Sound Effects' })).toBeChecked()
+    await expect(control.getByRole('button', { name: /^Retro Arcade/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    // Picking a track there turns the music back on.
+    await control.getByRole('button', { name: /^Lounge Keys/ }).click()
+    await expect(control.getByRole('button', { name: 'Music: Lounge Keys' })).toBeVisible()
+    await control.keyboard.press('Escape')
     // The new game used the starting-team settings.
     const names = control.getByLabel('Team name')
     await expect(names).toHaveCount(2)
@@ -62,7 +73,11 @@ test('Settings panes change, stay in step with the Sound menu, and persist', asy
     const settingsPromise = app.waitForEvent('window')
     await clickMenu(app, 'app.settings')
     const settings = await settingsPromise
-    await expect(settings.getByLabel('Background Music')).not.toBeChecked()
+    await expect(settings.getByLabel('Background Music')).toBeChecked()
+    await expect(settings.getByRole('button', { name: /^Lounge Keys/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     await settings.getByRole('tab', { name: 'Game' }).click()
     await expect(settings.getByText('Question timer: 20 s')).toBeVisible()
     await expect(settings.getByText('Final Openpardy timer: 35 s')).toBeVisible()

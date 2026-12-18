@@ -202,4 +202,26 @@ describe('SoundPlayerTests (switches)', () => {
     expect(settings.effectsEnabled()).toBe(false)
     expect(settings.musicEnabled()).toBe(false)
   })
+
+  it('soundtrack and volume defaults', () => {
+    expect(soundWith({}).soundtrack()).toBe('boardRoom')
+    expect(soundWith({}).musicVolume()).toBe(0.25)
+  })
+
+  it('soundtrack and volume are remembered under the Macpardy keys', () => {
+    const settings = soundWith({ 'sound.soundtrack': 'retroArcade', 'sound.musicVolume': 0.6 })
+    expect(settings.soundtrack()).toBe('retroArcade')
+    expect(settings.musicVolume()).toBe(0.6)
+  })
+
+  it('an unknown stored soundtrack falls back to the default', () => {
+    expect(soundWith({ 'sound.soundtrack': 'notATrack' }).soundtrack()).toBe('boardRoom')
+    expect(soundWith({ 'sound.soundtrack': 3 }).soundtrack()).toBe('boardRoom')
+  })
+
+  it('a stored volume is clamped to 0…1', () => {
+    expect(soundWith({ 'sound.musicVolume': 4 }).musicVolume()).toBe(1)
+    expect(soundWith({ 'sound.musicVolume': -1 }).musicVolume()).toBe(0)
+    expect(soundWith({ 'sound.musicVolume': 'loud' }).musicVolume()).toBe(0.25)
+  })
 })
