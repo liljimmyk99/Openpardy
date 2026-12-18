@@ -260,8 +260,8 @@ export const DEFAULT_MUSIC_ENABLED = true
 export interface SoundSettings {
   effectsEnabled(): boolean
   musicEnabled(): boolean
-  /** The board music; an unknown stored value falls back to the default. */
-  soundtrack(): Soundtrack
+  /** The board music; an unknown value, or `custom` with no file, falls back to the default. */
+  soundtrack(hasCustomTrack: boolean): Soundtrack
   /** 0…1. */
   musicVolume(): number
 }
@@ -271,7 +271,7 @@ export function soundSettings(read: SettingsReader): SoundSettings {
     effectsEnabled: () =>
       storedBoolean(read(SettingsKey.soundEffectsEnabled), DEFAULT_SOUND_EFFECTS_ENABLED),
     musicEnabled: () => storedBoolean(read(SettingsKey.musicEnabled), DEFAULT_MUSIC_ENABLED),
-    soundtrack: () => boardSoundtrack(read(SettingsKey.soundtrack)),
+    soundtrack: (hasCustomTrack) => boardSoundtrack(read(SettingsKey.soundtrack), hasCustomTrack),
     musicVolume: () => {
       const stored = read(SettingsKey.musicVolume)
       return typeof stored === 'number' ? clampMusicVolume(stored) : DEFAULT_MUSIC_VOLUME

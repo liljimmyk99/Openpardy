@@ -41,6 +41,7 @@ const DEFAULTS: SoundSettingsView = {
   soundtrack: 'boardRoom',
   musicVolume: 0.25,
   previewing: null,
+  customTrack: null,
 }
 
 function setup(options: { readonly missing?: string } = {}) {
@@ -174,6 +175,25 @@ describe('SoundPlayer', () => {
     apply({ musicEnabled: false })
     apply({ musicEnabled: true })
     expect(audio('track:boardRoom')?.paused).toBe(true)
+  })
+
+  it("plays the host's own track and reloads it when it is replaced", () => {
+    const { player, audio, apply } = setup()
+    player.handle({ kind: 'music', on: true })
+    apply({
+      soundtrack: 'custom',
+      customTrack: { name: 'a.mp3', url: 'openpardy-music://custom/1' },
+    })
+    expect(audio('openpardy-music://custom/1')).toMatchObject({ loop: true, paused: false })
+    apply({ customTrack: { name: 'b.mp3', url: 'openpardy-music://custom/2' } })
+    expect(audio('openpardy-music://custom/1')?.paused).toBe(true)
+    expect(audio('openpardy-music://custom/2')?.paused).toBe(false)
+  })
+
+  it('a custom preview with no file ends at once', () => {
+    const { apply, previewEnded } = setup()
+    apply({ previewing: 'custom' })
+    expect(previewEnded()).toBe(1)
   })
 
   it('skips a sound that cannot load', () => {

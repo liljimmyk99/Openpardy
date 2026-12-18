@@ -24,6 +24,20 @@ The host picks the board music (as Macpardy #123):
 | Lounge Keys | `music_lounge_keys.wav` |
 | Retro Arcade | `music_retro_arcade.wav` |
 | Countdown Pulse | `music_countdown_pulse.wav` |
+| *Your audio file* | a copy in `<userData>/Music/` |
+
+**Add Your Own…** (Sound menu) or **Settings › Sound › Your Track › Add Audio File…** takes one
+MP3, M4A/AAC, WAV, Ogg or FLAC file. Main checks its first bytes (`core/sound/audioSniff.ts`;
+anything else is refused with an alert), copies it into `<userData>/Music/` and chooses it, so
+the original can move. Adding another replaces it; the new copy is staged in `Music-incoming`
+first, so a failed copy leaves the old one. **Remove** deletes the copy and goes back to Board
+Room where it was chosen. A stored `custom` choice with no file reads as the default.
+AIFF, which Macpardy takes, isn't offered: Chromium can't play it.
+
+The Control window plays the copy from `openpardy-music://custom/<revision>`, a privileged
+scheme that serves only that file (`main/sound/musicUrl.ts`; the CSP allows it as
+`media-src`). The revision changes with the file, so a replaced track reloads. The file name
+shows in the menu and Settings and is logged when picked; other log lines say only `custom`.
 
 Picking a track while the board music plays switches it straight away. The ▶ button on a
 track plays it once through as a preview; the board music waits until the preview ends, is
@@ -39,7 +53,7 @@ the music on. All of it is stored in `settings.json` under Macpardy's `UserDefau
 | Key | Value |
 |---|---|
 | `sound.effectsEnabled`, `sound.musicEnabled` | `true` / `false` |
-| `sound.soundtrack` | a `Soundtrack` raw value (`boardRoom`, `loungeKeys`, …); anything else reads as the default |
+| `sound.soundtrack` | a `Soundtrack` raw value (`boardRoom`, `loungeKeys`, …, `custom`); anything else reads as the default |
 | `sound.musicVolume` | 0…1, in whole percents |
 
 The music follows the volume slider while it moves; the value is saved and logged once, when
@@ -59,7 +73,8 @@ soundtrack, add its file, a `Soundtrack` value in `core/sound/soundtrack.ts` (fi
 
 - `core/sound/soundtrack.ts`: the tracks, lists and defaults. `core/sound/soundCue.ts`: what
   each phase plays.
-- `main/settings/SettingsHost.ts`: stores the choices and holds the preview, so both windows
-  show it.
+- `main/settings/SettingsHost.ts`: stores the choices, holds the preview (so both windows show
+  it) and adds or removes the host's own track.
+- `main/sound/CustomTrackStore.ts`: the kept copy. `main/sound/musicUrl.ts`: its address.
 - `renderer/sound/SoundPlayer.ts`: one `<audio>` per effect, the music loop and the preview,
   in the Control window. It tells main when a preview ends.

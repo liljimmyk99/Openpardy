@@ -3,12 +3,16 @@
 
 import type { TranslationKey } from '../i18n/translator'
 
-export type Soundtrack = 'boardRoom' | 'loungeKeys' | 'retroArcade' | 'countdownPulse'
+/** A track that ships in `resources/sounds`. */
+export type BundledSoundtrack = 'boardRoom' | 'loungeKeys' | 'retroArcade' | 'countdownPulse'
+
+/** `custom` is the host's own audio file, kept by main in `<userData>/Music`. */
+export type Soundtrack = BundledSoundtrack | 'custom'
 
 export const DEFAULT_SOUNDTRACK: Soundtrack = 'boardRoom'
 
-/** The board music choices, in menu order. */
-export const BOARD_SOUNDTRACKS: readonly Soundtrack[] = [
+/** The board music choices, in menu order; `custom` is offered only once it's added. */
+export const BOARD_SOUNDTRACKS: readonly BundledSoundtrack[] = [
   'boardRoom',
   'loungeKeys',
   'retroArcade',
@@ -16,10 +20,10 @@ export const BOARD_SOUNDTRACKS: readonly Soundtrack[] = [
 ]
 
 /** The tracks that ship in `resources/sounds`. */
-export const BUNDLED_SOUNDTRACKS: readonly Soundtrack[] = BOARD_SOUNDTRACKS
+export const BUNDLED_SOUNDTRACKS: readonly BundledSoundtrack[] = BOARD_SOUNDTRACKS
 
 /** The file in `resources/sounds` for each bundled track. */
-export const SOUNDTRACK_FILES: Readonly<Record<Soundtrack, string>> = {
+export const SOUNDTRACK_FILES: Readonly<Record<BundledSoundtrack, string>> = {
   boardRoom: 'background_music.wav',
   loungeKeys: 'music_lounge_keys.wav',
   retroArcade: 'music_retro_arcade.wav',
@@ -46,15 +50,28 @@ export const SOUNDTRACK_STRINGS: Readonly<
     title: 'sound.soundtrack.countdown_pulse',
     caption: 'sound.soundtrack.countdown_pulse.caption',
   },
+  custom: {
+    title: 'sound.soundtrack.custom',
+    caption: 'sound.soundtrack.custom.caption',
+  },
 }
 
 export function isSoundtrack(value: unknown): value is Soundtrack {
-  return typeof value === 'string' && (BUNDLED_SOUNDTRACKS as readonly string[]).includes(value)
+  return (
+    value === 'custom' ||
+    (typeof value === 'string' && (BUNDLED_SOUNDTRACKS as readonly string[]).includes(value))
+  )
 }
 
-/** The stored board choice, or the default when it's unknown or not a board track. */
-export function boardSoundtrack(stored: unknown): Soundtrack {
-  return isSoundtrack(stored) && BOARD_SOUNDTRACKS.includes(stored) ? stored : DEFAULT_SOUNDTRACK
+/**
+ * The stored board choice, or the default when it's unknown, not a board track, or the host's
+ * own track with no file.
+ */
+export function boardSoundtrack(stored: unknown, hasCustomTrack: boolean): Soundtrack {
+  if (stored === 'custom') return hasCustomTrack ? 'custom' : DEFAULT_SOUNDTRACK
+  return isSoundtrack(stored) && (BOARD_SOUNDTRACKS as readonly Soundtrack[]).includes(stored)
+    ? stored
+    : DEFAULT_SOUNDTRACK
 }
 
 // Music volume (0…1), as Macpardy's `SoundPlayer.musicVolume`.

@@ -95,6 +95,8 @@ const settingsIntentSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('togglePreview'), track: soundtrack }),
   z.object({ type: z.literal('stopPreview') }),
+  z.object({ type: z.literal('addCustomTrack') }),
+  z.object({ type: z.literal('removeCustomTrack') }),
   z.object({
     type: z.literal('setQuestionTimerSeconds'),
     seconds: z.number().int().min(0).max(10_000),

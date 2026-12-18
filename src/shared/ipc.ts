@@ -280,6 +280,8 @@ export interface SettingsView {
     readonly musicVolume: number
     /** The track playing as a preview (the board music waits meanwhile), if any. */
     readonly previewing: Soundtrack | null
+    /** The host's own track (`Soundtrack` `custom`) and where the Control window plays it. */
+    readonly customTrack: { readonly name: string; readonly url: string } | null
   }
   readonly game: {
     readonly questionTimerSeconds: number
@@ -323,6 +325,9 @@ export type SettingsIntent =
   | { readonly type: 'togglePreview'; readonly track: Soundtrack }
   /** The preview ended, or the screen showing it closed. */
   | { readonly type: 'stopPreview' }
+  /** Opens a file picker in main, copies the file in and chooses it. */
+  | { readonly type: 'addCustomTrack' }
+  | { readonly type: 'removeCustomTrack' }
   | { readonly type: 'setQuestionTimerSeconds'; readonly seconds: number }
   | { readonly type: 'setFinalTimerSeconds'; readonly seconds: number }
   | { readonly type: 'setResponseSeconds'; readonly seconds: number }

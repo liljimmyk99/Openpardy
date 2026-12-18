@@ -2,7 +2,19 @@ import { randomInt } from 'node:crypto'
 import { access, constants, readFile, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
-import { app, clipboard, dialog, powerSaveBlocker, safeStorage, session } from 'electron'
+import { pathToFileURL } from 'node:url'
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  net,
+  powerSaveBlocker,
+  protocol,
+  safeStorage,
+  session,
+} from 'electron'
+import { CUSTOM_TRACK_EXTENSIONS } from '../core/sound/audioSniff'
 import { boardPathFromArgv, OPENABLE_BOARD_EXTENSIONS } from '../core/board/openableBoard'
 import { SettingsKey } from '../core/settings/appSettings'
 import { BoardOpenCoordinator } from './boards/BoardOpenCoordinator'
@@ -31,6 +43,8 @@ import { isKeystoreBacked, SafeStorageHostTokenStore } from './persistence/HostT
 import { SaveStore } from './persistence/SaveStore'
 import { SettingsStore } from './persistence/SettingsStore'
 import { SettingsHost } from './settings/SettingsHost'
+import { CustomTrackStore, NotAudioError } from './sound/CustomTrackStore'
+import { MUSIC_SCHEME, musicFileFor } from './sound/musicUrl'
 import { systemClock } from './util/systemClock'
 import { systemScheduler } from './util/systemScheduler'
 import { uuid } from './util/uuid'
@@ -39,6 +53,11 @@ import { WindowManager } from './windows/WindowManager'
 import { IpcChannel } from '../shared/ipc'
 
 const windows = new WindowManager()
+
+// Serves the host's own soundtrack to `<audio>` (see sound/musicUrl.ts); must precede `ready`.
+protocol.registerSchemesAsPrivileged([
+  { scheme: MUSIC_SCHEME, privileges: { standard: true, secure: true, stream: true } },
+])
 
 /**
  * Board files the OS hands the app (double-click, a drop on the Dock icon, a path on the command
@@ -129,7 +148,45 @@ async function launch(): Promise<void> {
       },
     },
   })
-  const settingsHost = new SettingsHost({ settings, tokenStore, log: AppLogger.control })
+  const customTrack = await CustomTrackStore.open({ baseDirectory: userData })
+  protocol.handle(MUSIC_SCHEME, (request) => {
+    const file = musicFileFor(request.url, customTrack.filePath)
+    if (file === undefined) return new Response(null, { status: 404 })
+    return net.fetch(pathToFileURL(file).toString(), { headers: request.headers })
+  })
+  const settingsHost = new SettingsHost({
+    settings,
+    tokenStore,
+    customTrack,
+    pickAudioFile: async () => {
+      const options = {
+        properties: ['openFile' as const],
+        filters: [
+          { name: t('settings.sound.file_filter'), extensions: [...CUSTOM_TRACK_EXTENSIONS] },
+        ],
+      }
+      const parent = BrowserWindow.getFocusedWindow()
+      const result = parent
+        ? await dialog.showOpenDialog(parent, options)
+        : await dialog.showOpenDialog(options)
+      return result.canceled ? undefined : result.filePaths[0]
+    },
+    addTrackFailed: (error) => {
+      const options = {
+        type: 'warning' as const,
+        message: t('settings.sound.add_track.error'),
+        detail:
+          error instanceof NotAudioError
+            ? t('settings.sound.add_track.not_audio')
+            : error instanceof Error
+              ? error.message
+              : String(error),
+      }
+      const parent = BrowserWindow.getFocusedWindow()
+      void (parent ? dialog.showMessageBox(parent, options) : dialog.showMessageBox(options))
+    },
+    log: AppLogger.control,
+  })
   // Macpardy stops a preview when Settings closes (the popover stops its own on close).
   windows.onClosed('settings', () => {
     settingsHost.stopPreview()

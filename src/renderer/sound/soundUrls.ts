@@ -1,6 +1,6 @@
 // The sound files, bundled by Vite from resources/sounds so they load from the app's own pages.
 import type { SoundEffect } from '../../core/sound/soundEffect'
-import type { Soundtrack } from '../../core/sound/soundtrack'
+import type { BundledSoundtrack } from '../../core/sound/soundtrack'
 import boardRoom from '../../../resources/sounds/background_music.wav?url'
 import dailyDouble from '../../../resources/sounds/daily_double.wav?url'
 import finalOpenpardy from '../../../resources/sounds/final_openpardy.wav?url'
@@ -17,7 +17,7 @@ export const SOUND_URLS: Readonly<Record<SoundEffect, string>> = {
   final_openpardy: finalOpenpardy,
 }
 
-export const SOUNDTRACK_URLS: Readonly<Record<Soundtrack, string>> = {
+export const SOUNDTRACK_URLS: Readonly<Record<BundledSoundtrack, string>> = {
   boardRoom,
   loungeKeys,
   retroArcade,

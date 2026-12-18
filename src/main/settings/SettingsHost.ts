@@ -23,15 +23,24 @@ import {
   TEAM_NAME_MAX_LENGTH,
 } from '../../core/settings/appSettings'
 import { TEAM_MAX_COUNT } from '../../core/model/team'
-import { clampMusicVolume, type Soundtrack } from '../../core/sound/soundtrack'
+import { clampMusicVolume, DEFAULT_SOUNDTRACK, type Soundtrack } from '../../core/sound/soundtrack'
+import path from 'node:path'
+import { AppLogger } from '../logging/AppLogger'
 import type { Logger } from '../../core/logging/logger'
 import type { SettingsIntent, SettingsView } from '../../shared/ipc'
 import type { HostTokenStore } from '../persistence/HostTokenStore'
+import type { CustomTrackStore } from '../sound/CustomTrackStore'
+import { customTrackUrl } from '../sound/musicUrl'
 import type { SettingsStore } from '../persistence/SettingsStore'
 
 export interface SettingsHostDeps {
   readonly settings: SettingsStore
   readonly tokenStore: HostTokenStore
+  readonly customTrack: CustomTrackStore
+  /** Asks the host for an audio file (Add Audio File…); undefined when cancelled. */
+  readonly pickAudioFile: () => Promise<string | undefined>
+  /** Tells the host the picked file couldn't be added. */
+  readonly addTrackFailed: (error: unknown) => void
   readonly log: Logger
 }
 
@@ -52,13 +61,18 @@ export class SettingsHost {
     const urlText = buzzers.externalServerURLText()
     const game = this.deps.settings.gameSettings()
     const sound = this.deps.settings.soundSettings()
+    const customTrack = this.deps.customTrack
     return {
       sound: {
         effectsEnabled: sound.effectsEnabled(),
         musicEnabled: sound.musicEnabled(),
-        soundtrack: sound.soundtrack(),
+        soundtrack: sound.soundtrack(this.#hasCustomTrack),
         musicVolume: this.#draggedVolume ?? sound.musicVolume(),
         previewing: this.#previewing,
+        customTrack:
+          customTrack.fileName === undefined
+            ? null
+            : { name: customTrack.fileName, url: customTrackUrl(customTrack.revision) },
       },
       game: {
         questionTimerSeconds: game.questionTimerSeconds(),
@@ -117,8 +131,19 @@ export class SettingsHost {
         await settings.set(SettingsKey.musicEnabled, intent.enabled)
         return
       case 'setSoundtrack':
-        log.change('SoundPlayer.soundtrack', settings.soundSettings().soundtrack(), intent.track)
+        if (intent.track === 'custom' && !this.#hasCustomTrack) return
+        log.change(
+          'SoundPlayer.soundtrack',
+          settings.soundSettings().soundtrack(this.#hasCustomTrack),
+          intent.track,
+        )
         await settings.set(SettingsKey.soundtrack, intent.track)
+        return
+      case 'addCustomTrack':
+        await this.#addCustomTrack()
+        return
+      case 'removeCustomTrack':
+        await this.#removeCustomTrack()
         return
       case 'setMusicVolume': {
         const volume = Math.round(clampMusicVolume(intent.volume) * 100) / 100
@@ -223,6 +248,55 @@ export class SettingsHost {
     }
   }
 
+  get #hasCustomTrack(): boolean {
+    return this.deps.customTrack.fileName !== undefined
+  }
+
+  /** Macpardy `importCustomTrack`: copies the file in and chooses it. */
+  async #addCustomTrack(): Promise<void> {
+    const { customTrack, settings, log } = this.deps
+    const source = await this.deps.pickAudioFile()
+    if (source === undefined) {
+      log.debug('nav: Soundtrack file picker cancelled')
+      return
+    }
+    log.debug(`nav: Soundtrack file picked: ${path.basename(source)}`)
+    if (this.#previewing === 'custom') this.#setPreviewing(null)
+    try {
+      await customTrack.import(source)
+    } catch (error) {
+      AppLogger.database.error(`Custom soundtrack not added: ${errorName(error)}`)
+      // A failed swap can lose the old copy too: don't point at nothing.
+      if (!this.#hasCustomTrack) await this.#resetCustomChoices()
+      this.#emit()
+      this.deps.addTrackFailed(error)
+      return
+    }
+    AppLogger.database.state('Custom soundtrack added')
+    if (settings.soundSettings().soundtrack(true) !== 'custom') {
+      log.change('SoundPlayer.soundtrack', settings.soundSettings().soundtrack(true), 'custom')
+      await settings.set(SettingsKey.soundtrack, 'custom')
+    }
+    this.#emit()
+  }
+
+  /** Macpardy `removeCustomTrack`: where it was chosen, the default plays instead. */
+  async #removeCustomTrack(): Promise<void> {
+    if (this.#previewing === 'custom') this.#setPreviewing(null)
+    await this.#resetCustomChoices()
+    await this.deps.customTrack.remove()
+    AppLogger.database.state('Custom soundtrack removed')
+    this.#emit()
+  }
+
+  async #resetCustomChoices(): Promise<void> {
+    const { settings, log } = this.deps
+    if (settings.get(SettingsKey.soundtrack) === 'custom') {
+      log.change('SoundPlayer.soundtrack', 'custom', DEFAULT_SOUNDTRACK)
+      await settings.set(SettingsKey.soundtrack, DEFAULT_SOUNDTRACK)
+    }
+  }
+
   /** Ends any preview, e.g. when the Settings window closes. */
   stopPreview(): void {
     this.#setPreviewing(null)
@@ -242,3 +316,5 @@ export class SettingsHost {
     for (const listener of this.#listeners) listener(view)
   }
 }
+
+const errorName = (error: unknown): string => (error instanceof Error ? error.name : 'unknown')

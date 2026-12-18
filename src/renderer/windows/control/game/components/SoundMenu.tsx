@@ -12,9 +12,10 @@ import styles from './SoundMenu.module.css'
 
 /**
  * The toolbar's Sound menu (Macpardy `SoundMenu`, drawn as the soundtrack picker design): the
- * Background Music and Sound Effects switches, the soundtrack with previews, the music volume
- * and a way to Settings › Sound. It edits the same settings as Settings › Sound, so the two
- * stay in step. A preview started here stops when the menu closes.
+ * Background Music and Sound Effects switches, the soundtrack with previews, the music volume,
+ * Add Your Own… (the host's audio file) and a way to Settings › Sound. It edits the same
+ * settings as Settings › Sound, so the two stay in step. A preview started here stops when the
+ * menu closes.
  */
 export function SoundMenu() {
   const sound = useSettingsView()?.sound
@@ -55,7 +56,10 @@ export function SoundMenu() {
       }}
     />
   )
-  const trackName = t(SOUNDTRACK_STRINGS[sound.soundtrack].title)
+  const trackName =
+    sound.soundtrack === 'custom' && sound.customTrack !== null
+      ? sound.customTrack.name
+      : t(SOUNDTRACK_STRINGS[sound.soundtrack].title)
   return (
     <div className={styles['anchor']} ref={anchor}>
       <LoggedButton
@@ -88,6 +92,7 @@ export function SoundMenu() {
           </div>
           <SoundtrackList
             tracks={BOARD_SOUNDTRACKS}
+            customTrackName={sound.customTrack?.name}
             selected={sound.soundtrack}
             previewing={sound.previewing}
             location={location}
@@ -101,12 +106,19 @@ export function SoundMenu() {
             <MusicVolumeSlider volume={sound.musicVolume} disabled={!sound.musicEnabled} />
           </div>
           <div className={styles['footer']}>
-            <label className={styles['effects']}>
-              {toggle(t('control.toolbar.sound.effects'), sound.effectsEnabled, (enabled) => {
-                sendSettings({ type: 'setSoundEffectsEnabled', enabled })
-              })}
-              {t('control.toolbar.sound.effects')}
-            </label>
+            <LoggedButton
+              location={`${location} › Add Your Own`}
+              className={styles['add']}
+              onClick={() => {
+                sendSettings({ type: 'addCustomTrack' })
+              }}
+            >
+              <span aria-hidden="true" className={styles['plus']}>
+                +
+              </span>
+              {t('control.toolbar.sound.add_own')}
+            </LoggedButton>
+            <span className={styles['spacer']} />
             <LoggedButton
               location={`${location} › Sound Settings`}
               className={styles['link']}
@@ -117,6 +129,14 @@ export function SoundMenu() {
             >
               {t('control.toolbar.sound.open_settings')}
             </LoggedButton>
+          </div>
+          <div className={styles['footer']}>
+            <label className={styles['effects']}>
+              {toggle(t('control.toolbar.sound.effects'), sound.effectsEnabled, (enabled) => {
+                sendSettings({ type: 'setSoundEffectsEnabled', enabled })
+              })}
+              {t('control.toolbar.sound.effects')}
+            </label>
           </div>
         </div>
       )}

@@ -9,7 +9,7 @@
 
 import type { Logger } from '../../core/logging/logger'
 import type { SoundEffect } from '../../core/sound/soundEffect'
-import type { Soundtrack } from '../../core/sound/soundtrack'
+import type { BundledSoundtrack, Soundtrack } from '../../core/sound/soundtrack'
 import type { SettingsView, SoundCommand } from '../../shared/ipc'
 
 /** The part of `HTMLAudioElement` the player uses. */
@@ -28,7 +28,7 @@ export interface SoundPlayerDeps {
   /** Creates a player for a sound file (`new Audio(url)` in the app). */
   readonly createAudio: (url: string) => AudioLike
   readonly effectUrl: (effect: SoundEffect) => string
-  readonly trackUrl: (track: Soundtrack) => string
+  readonly trackUrl: (track: BundledSoundtrack) => string
   /** A preview played to its end or couldn't play: main clears `previewing`. */
   readonly onPreviewEnded: () => void
   readonly log: Logger
@@ -38,6 +38,8 @@ export type SoundSettingsView = SettingsView['sound']
 
 interface TrackPlayer {
   readonly track: Soundtrack
+  /** Compared rather than the track, so a replaced custom file reloads. */
+  readonly url: string
   readonly audio: AudioLike
 }
 
@@ -49,6 +51,7 @@ export class SoundPlayer {
     soundtrack: 'boardRoom',
     musicVolume: 0.25,
     previewing: null,
+    customTrack: null,
   }
   /** Whether the game wants music now (on the board); plays only if the switch is on too. */
   #wantsMusic = false
@@ -116,7 +119,7 @@ export class SoundPlayer {
     const { musicEnabled, soundtrack, musicVolume, previewing } = this.#settings
     this.#syncPreview(previewing)
     if (this.#wantsMusic && musicEnabled && previewing === null) {
-      if (this.#music?.track !== soundtrack) {
+      if (this.#music?.url !== this.#url(soundtrack)) {
         this.#music?.audio.pause()
         this.#music = this.#load(soundtrack)
         if (this.#music !== undefined) this.#music.audio.loop = true
@@ -136,7 +139,7 @@ export class SoundPlayer {
   /** Plays `track` once from the start, or stops the preview when it's null. */
   #syncPreview(track: Soundtrack | null): void {
     const current = this.#preview
-    if (current !== undefined && current.track === track) {
+    if (current !== undefined && track !== null && current.url === this.#url(track)) {
       current.audio.volume = this.#settings.musicVolume
       return
     }
@@ -166,9 +169,18 @@ export class SoundPlayer {
     })
   }
 
+  #url(track: Soundtrack): string | undefined {
+    return track === 'custom' ? this.#settings.customTrack?.url : this.deps.trackUrl(track)
+  }
+
   #load(track: Soundtrack): TrackPlayer | undefined {
-    const audio = this.#create(track, () => this.deps.trackUrl(track))
-    return audio === undefined ? undefined : { track, audio }
+    const url = this.#url(track)
+    if (url === undefined) {
+      this.deps.log.error(`Sound ${track} unavailable: no file`)
+      return undefined
+    }
+    const audio = this.#create(track, () => url)
+    return audio === undefined ? undefined : { track, url, audio }
   }
 
   /** The cached player for `effect`, made on first use. A missing file never stops the game. */
