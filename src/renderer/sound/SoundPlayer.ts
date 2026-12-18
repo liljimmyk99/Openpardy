@@ -1,14 +1,16 @@
 // Plays the game's sounds in the Control window (port of Macpardy `SoundPlayer`). Main decides
-// what plays and when (`SoundCommand`); this keeps one player per sound, applies the two
-// switches, loops the board music and starts the timer warning part-way through.
+// what plays and when (`SoundCommand`) and owns the sound settings; this keeps one player per
+// effect, loops the chosen soundtrack, plays previews and starts the timer warning part-way
+// through.
 //
 // It uses `HTMLAudioElement` rather than Web Audio: the packaged app loads its pages from
 // `file://`, where `fetch` can't read the sound files to decode them, but `<audio>` can play
 // them. `currentTime` gives the same "start from offset" as `AVAudioPlayer`.
 
 import type { Logger } from '../../core/logging/logger'
-import { isMusic, soundVolume, type SoundEffect } from '../../core/sound/soundEffect'
-import type { SoundCommand } from '../../shared/ipc'
+import type { SoundEffect } from '../../core/sound/soundEffect'
+import type { Soundtrack } from '../../core/sound/soundtrack'
+import type { SettingsView, SoundCommand } from '../../shared/ipc'
 
 /** The part of `HTMLAudioElement` the player uses. */
 export interface AudioLike {
@@ -17,48 +19,54 @@ export interface AudioLike {
   currentTime: number
   readonly duration: number
   readonly paused: boolean
+  addEventListener(type: 'ended', listener: () => void): void
   play(): Promise<void>
   pause(): void
 }
 
 export interface SoundPlayerDeps {
-  /** Creates the player for one sound (`new Audio(url)` in the app). */
-  readonly createAudio: (effect: SoundEffect) => AudioLike
+  /** Creates a player for a sound file (`new Audio(url)` in the app). */
+  readonly createAudio: (url: string) => AudioLike
+  readonly effectUrl: (effect: SoundEffect) => string
+  readonly trackUrl: (track: Soundtrack) => string
+  /** A preview played to its end or couldn't play: main clears `previewing`. */
+  readonly onPreviewEnded: () => void
   readonly log: Logger
 }
 
-export interface SoundSwitches {
-  readonly effectsEnabled: boolean
-  readonly musicEnabled: boolean
+export type SoundSettingsView = SettingsView['sound']
+
+interface TrackPlayer {
+  readonly track: Soundtrack
+  readonly audio: AudioLike
 }
 
 export class SoundPlayer {
-  readonly #players = new Map<SoundEffect, AudioLike>()
-  #effectsEnabled = true
-  #musicEnabled = true
+  readonly #effects = new Map<SoundEffect, AudioLike>()
+  #settings: SoundSettingsView = {
+    effectsEnabled: true,
+    musicEnabled: true,
+    soundtrack: 'boardRoom',
+    musicVolume: 0.25,
+    previewing: null,
+  }
   /** Whether the game wants music now (on the board); plays only if the switch is on too. */
   #wantsMusic = false
+  #music: TrackPlayer | undefined
+  #preview: TrackPlayer | undefined
 
   constructor(private readonly deps: SoundPlayerDeps) {}
 
-  get effectsEnabled(): boolean {
-    return this.#effectsEnabled
+  get settings(): SoundSettingsView {
+    return this.#settings
   }
 
-  get musicEnabled(): boolean {
-    return this.#musicEnabled
-  }
-
-  /** Applies the stored switches. Turning effects off stops them; music follows its switch. */
-  setSwitches({ effectsEnabled, musicEnabled }: SoundSwitches): void {
-    if (effectsEnabled !== this.#effectsEnabled) {
-      this.#effectsEnabled = effectsEnabled
-      if (!effectsEnabled) this.#stopEffects()
-    }
-    if (musicEnabled !== this.#musicEnabled) {
-      this.#musicEnabled = musicEnabled
-      this.#syncMusic()
-    }
+  /** Applies main's sound settings. Turning effects off stops them; music follows the rest. */
+  apply(settings: SoundSettingsView): void {
+    const effectsWereOn = this.#settings.effectsEnabled
+    this.#settings = settings
+    if (effectsWereOn && !settings.effectsEnabled) this.#stopEffects()
+    this.#syncMusic()
   }
 
   handle(command: SoundCommand): void {
@@ -79,10 +87,10 @@ export class SoundPlayer {
     }
   }
 
-  /** Plays an effect once, `fromSeconds` into the file. Music goes through `handle`. */
+  /** Plays an effect once, `fromSeconds` into the file. */
   play(effect: SoundEffect, fromSeconds = 0): void {
-    if (isMusic(effect) || !this.#effectsEnabled) return
-    const player = this.#player(effect)
+    if (!this.#settings.effectsEnabled) return
+    const player = this.#effect(effect)
     if (player === undefined) return
     const duration = Number.isFinite(player.duration) ? player.duration : Infinity
     player.currentTime = Math.min(Math.max(0, fromSeconds), duration)
@@ -91,51 +99,93 @@ export class SoundPlayer {
   }
 
   stop(effect: SoundEffect): void {
-    this.#players.get(effect)?.pause()
+    this.#effects.get(effect)?.pause()
   }
 
   stopAll(): void {
     this.#wantsMusic = false
-    for (const player of this.#players.values()) player.pause()
+    this.#stopEffects()
+    this.#music?.audio.pause()
   }
 
   #stopEffects(): void {
-    for (const [effect, player] of this.#players) {
-      if (!isMusic(effect)) player.pause()
-    }
+    for (const player of this.#effects.values()) player.pause()
   }
 
   #syncMusic(): void {
-    if (this.#wantsMusic && this.#musicEnabled) {
-      const music = this.#player('background_music')
-      if (music === undefined || !music.paused) return
-      music.loop = true
-      this.#start('background_music', music)
+    const { musicEnabled, soundtrack, musicVolume, previewing } = this.#settings
+    this.#syncPreview(previewing)
+    if (this.#wantsMusic && musicEnabled && previewing === null) {
+      if (this.#music?.track !== soundtrack) {
+        this.#music?.audio.pause()
+        this.#music = this.#load(soundtrack)
+        if (this.#music !== undefined) this.#music.audio.loop = true
+      }
+      const music = this.#music
+      if (music === undefined) return
+      music.audio.volume = musicVolume
+      if (music.audio.paused) {
+        this.#start(music.track, music.audio)
+        this.deps.log.debug(`state: Music ${music.track} playing (looping)`)
+      }
     } else {
-      this.#players.get('background_music')?.pause()
+      this.#music?.audio.pause()
     }
   }
 
-  #start(effect: SoundEffect, player: AudioLike): void {
-    player.play().catch((error: unknown) => {
-      this.deps.log.error(
-        `Sound ${effect} can't play: ${error instanceof Error ? error.message : String(error)}`,
-      )
+  /** Plays `track` once from the start, or stops the preview when it's null. */
+  #syncPreview(track: Soundtrack | null): void {
+    const current = this.#preview
+    if (current !== undefined && current.track === track) {
+      current.audio.volume = this.#settings.musicVolume
+      return
+    }
+    this.#preview?.audio.pause()
+    this.#preview = track === null ? undefined : this.#load(track)
+    const preview = this.#preview
+    if (track === null) return
+    if (preview === undefined) {
+      this.deps.onPreviewEnded()
+      return
+    }
+    preview.audio.volume = this.#settings.musicVolume
+    preview.audio.addEventListener('ended', () => {
+      if (this.#preview === preview) this.deps.onPreviewEnded()
+    })
+    this.#start(track, preview.audio, () => {
+      if (this.#preview === preview) this.deps.onPreviewEnded()
     })
   }
 
+  #start(name: string, player: AudioLike, onError?: () => void): void {
+    player.play().catch((error: unknown) => {
+      this.deps.log.error(
+        `Sound ${name} can't play: ${error instanceof Error ? error.message : String(error)}`,
+      )
+      onError?.()
+    })
+  }
+
+  #load(track: Soundtrack): TrackPlayer | undefined {
+    const audio = this.#create(track, () => this.deps.trackUrl(track))
+    return audio === undefined ? undefined : { track, audio }
+  }
+
   /** The cached player for `effect`, made on first use. A missing file never stops the game. */
-  #player(effect: SoundEffect): AudioLike | undefined {
-    const cached = this.#players.get(effect)
+  #effect(effect: SoundEffect): AudioLike | undefined {
+    const cached = this.#effects.get(effect)
     if (cached !== undefined) return cached
+    const player = this.#create(effect, () => this.deps.effectUrl(effect))
+    if (player !== undefined) this.#effects.set(effect, player)
+    return player
+  }
+
+  #create(name: string, url: () => string): AudioLike | undefined {
     try {
-      const player = this.deps.createAudio(effect)
-      player.volume = soundVolume(effect)
-      this.#players.set(effect, player)
-      return player
+      return this.deps.createAudio(url())
     } catch (error) {
       this.deps.log.error(
-        `Sound ${effect} unavailable: ${error instanceof Error ? error.message : String(error)}`,
+        `Sound ${name} unavailable: ${error instanceof Error ? error.message : String(error)}`,
       )
       return undefined
     }

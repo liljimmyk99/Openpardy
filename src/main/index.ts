@@ -130,6 +130,10 @@ async function launch(): Promise<void> {
     },
   })
   const settingsHost = new SettingsHost({ settings, tokenStore, log: AppLogger.control })
+  // Macpardy stops a preview when Settings closes (the popover stops its own on close).
+  windows.onClosed('settings', () => {
+    settingsHost.stopPreview()
+  })
 
   // Built-in or self-hosted, read from Settings every time the buzzers start.
   const createBackend = (): BuzzerBackend =>

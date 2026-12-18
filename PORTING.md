@@ -359,7 +359,8 @@ Nested private types move with their parent unless listed.
 | `CSVImport/CSVBoardTemplate` | `core/csv/csvBoardTemplate.ts` |
 | `CSVImport/CSVImportDocuments` (`CSVTemplateDocument`, `MacpardyJSONBoardDocument`) | save-dialog helpers in `main/boards/FileService.ts` |
 | `Sound/SoundEffect`, `SoundCue` | `core/sound/soundEffect.ts` (+ `SoundSink`; `final_macpardy.wav` becomes `final_openpardy.wav`), `core/sound/soundCue.ts` |
-| `Sound/SoundPlayer` | `renderer/sound/SoundPlayer.ts` (`<audio>`) + `useSoundPlayer.ts`; the switches are `sound.effectsEnabled` / `sound.musicEnabled` in `SettingsStore` |
+| `Sound/Soundtrack` | `core/sound/soundtrack.ts` (tracks, lists, defaults, volume clamp) |
+| `Sound/SoundPlayer` | `renderer/sound/SoundPlayer.ts` (`<audio>`) + `useSoundPlayer.ts`; the settings (`sound.effectsEnabled`, `sound.musicEnabled`, `sound.soundtrack`, `sound.musicVolume`) are in `SettingsStore`, the preview in `main/settings/SettingsHost.ts` |
 | `AppLogger`, `MacpardyLogger` | `main/logging/AppLogger.ts` (`AppLogger.control/display/database/buzzer/network`); renderers log through `renderer/logging/log.ts` → IPC |
 | `Logging/LogEntry` (`LogLevel`, `LogCategory`) | `core/logging/logEntry.ts` |
 | `Logging/LogRingBuffer` | `core/logging/ringBuffer.ts` |
@@ -440,7 +441,8 @@ below are under `renderer/windows/` unless they start with `components/`.
 | `ControlView` (+ `+Extension`) | `control/game/ControlView.tsx` |
 | `ControlViewContent` | `PhaseContent` in `control/game/ControlView.tsx` |
 | `ControlToolbar` | `control/game/components/ControlToolbar.tsx` |
-| `SoundMenu` | `control/game/components/SoundMenu.tsx` |
+| `SoundMenu` | `control/game/components/SoundMenu.tsx` (the music popover from the soundtrack picker design) |
+| `SoundtrackRow` | `components/shared/sound/SoundtrackRow.tsx` (+ `SoundtrackList`, `MusicVolumeSlider.tsx`) |
 | `BuzzerStatusButton` (+ `BuzzerPopoverContent`, `BuzzerPhoneRow`, `+Extension`) | `control/game/components/buzzerStatus/` |
 | `TeamScoreStripView` (+ `TeamScoreStripMode`, `TeamScoreCard`) | `control/game/components/teamScoreStrip/` |
 | `ScoreControlsView` (+ `ScoreContent`) | `control/game/components/scoreControls/` |
@@ -739,6 +741,7 @@ one is possible.
 ### Sound
 - [x] Wrong answer, timer warning (last 5 s, resumes at offset, stops on pause/reset/phase, cut by added time), Daily Double, Final, board music (looped, quiet)
 - [x] Sound Effects / Background Music switches in toolbar menu and Settings stay in sync and persist
+- [x] Soundtrack choice (Board Room, Lounge Keys, Retro Arcade, Countdown Pulse), previews and music volume in the Sound menu and Settings, persisted
 
 ### Display animations
 - [ ] Board intro, clue flip, phase transitions (fade, DD scale + burst, Final slide), score roll with gold/red flash

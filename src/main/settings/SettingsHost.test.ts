@@ -97,7 +97,7 @@ describe('SettingsHost', () => {
   it('starts the game, display and sound panes from the defaults', async () => {
     const { host } = await setup()
     const view = host.view()
-    expect(view.sound).toEqual({ effectsEnabled: true, musicEnabled: true })
+    expect(view.sound).toMatchObject({ effectsEnabled: true, musicEnabled: true })
     expect(view.display).toEqual({ animationsEnabled: true })
     expect(view.game).toMatchObject({
       questionTimerSeconds: 15,
@@ -148,8 +148,52 @@ describe('SettingsHost', () => {
     await host.dispatch({ type: 'setSoundEffectsEnabled', enabled: false })
     await host.dispatch({ type: 'setMusicEnabled', enabled: false })
     await host.dispatch({ type: 'setAnimationsEnabled', enabled: false })
-    expect(views.at(-1)?.sound).toEqual({ effectsEnabled: false, musicEnabled: false })
+    expect(views.at(-1)?.sound).toMatchObject({ effectsEnabled: false, musicEnabled: false })
     expect(views.at(-1)?.display.animationsEnabled).toBe(false)
+  })
+
+  it('stores the soundtrack and the volume in whole percents', async () => {
+    const { host, baseDirectory } = await setup()
+    expect(host.view().sound).toEqual({
+      effectsEnabled: true,
+      musicEnabled: true,
+      soundtrack: 'boardRoom',
+      musicVolume: 0.25,
+      previewing: null,
+    })
+    await host.dispatch({ type: 'setSoundtrack', track: 'loungeKeys' })
+    await host.dispatch({ type: 'setMusicVolume', volume: 0.4567, done: true })
+    const reopened = await SettingsStore.open({ baseDirectory })
+    expect(reopened.soundSettings().soundtrack()).toBe('loungeKeys')
+    expect(reopened.soundSettings().musicVolume()).toBe(0.46)
+  })
+
+  it('follows a volume drag, but stores and logs it only on release', async () => {
+    const { host, baseDirectory } = await setup()
+    const log = await captureLogsAsync(async () => {
+      await host.dispatch({ type: 'setMusicVolume', volume: 0.3, done: false })
+      expect(host.view().sound.musicVolume).toBe(0.3)
+      expect((await SettingsStore.open({ baseDirectory })).soundSettings().musicVolume()).toBe(0.25)
+      await host.dispatch({ type: 'setMusicVolume', volume: 0.5, done: true })
+    })
+    expect(host.view().sound.musicVolume).toBe(0.5)
+    expect(log.messages.filter((line) => line.includes('musicVolume'))).toEqual([
+      'state: SoundPlayer.musicVolume: 50%',
+      'state: Setting sound.musicVolume changed',
+    ])
+  })
+
+  it('toggles a preview, which stops on request', async () => {
+    const { host } = await setup()
+    await host.dispatch({ type: 'togglePreview', track: 'retroArcade' })
+    expect(host.view().sound.previewing).toBe('retroArcade')
+    await host.dispatch({ type: 'togglePreview', track: 'loungeKeys' })
+    expect(host.view().sound.previewing).toBe('loungeKeys')
+    await host.dispatch({ type: 'togglePreview', track: 'loungeKeys' })
+    expect(host.view().sound.previewing).toBeNull()
+    await host.dispatch({ type: 'togglePreview', track: 'boardRoom' })
+    host.stopPreview()
+    expect(host.view().sound.previewing).toBeNull()
   })
 
   it('logs every change as old → new, and team names by length only', async () => {

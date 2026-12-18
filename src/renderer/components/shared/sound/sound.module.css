@@ -1,0 +1,117 @@
+/* Soundtrack rows and the music volume, shared by the Sound menu and Settings › Sound. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.list[data-disabled='true'] {
+  opacity: 0.45;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 10px;
+}
+
+.row[data-selected='true'] {
+  background: var(--color-row-selected);
+}
+
+.swatch {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--color-foreground);
+  font: var(--font-callout);
+  cursor: pointer;
+}
+
+.pick {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-foreground);
+  text-align: left;
+  cursor: pointer;
+}
+
+.swatch:focus-visible,
+.pick:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.title {
+  font: var(--font-headline);
+}
+
+.row[data-selected='true'] .title {
+  color: var(--color-gold);
+}
+
+.caption {
+  overflow: hidden;
+  color: var(--color-foreground-secondary);
+  font: var(--font-callout);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.check {
+  width: 18px;
+  color: var(--color-gold);
+  font: var(--font-headline);
+  text-align: center;
+}
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.volume[data-disabled='true'] {
+  opacity: 0.45;
+}
+
+.volumeLabel {
+  font: var(--font-body);
+  white-space: nowrap;
+}
+
+.slider {
+  flex: 1;
+  accent-color: var(--color-gold);
+}
+
+.percent {
+  width: 36px;
+  color: var(--color-foreground-secondary);
+  font: var(--font-callout);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

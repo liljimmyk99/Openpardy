@@ -3,6 +3,12 @@
 // can't reach the game. The store itself (`SettingsStore`) lives in main.
 
 import { DEFAULT_BUZZER_PORT } from '../buzzer/constants'
+import {
+  boardSoundtrack,
+  clampMusicVolume,
+  DEFAULT_MUSIC_VOLUME,
+  type Soundtrack,
+} from '../sound/soundtrack'
 import { prefixGraphemes } from '../text/graphemes'
 
 export const SettingsKey = {
@@ -22,6 +28,8 @@ export const SettingsKey = {
   /** Macpardy keeps the sound switches outside `settings.*`; the keys stay the same. */
   soundEffectsEnabled: 'sound.effectsEnabled',
   musicEnabled: 'sound.musicEnabled',
+  soundtrack: 'sound.soundtrack',
+  musicVolume: 'sound.musicVolume',
 } as const
 
 /** Reads a stored value by key; `undefined` when nothing is stored. */
@@ -248,10 +256,14 @@ export function displaySettings(read: SettingsReader): DisplaySettings {
 export const DEFAULT_SOUND_EFFECTS_ENABLED = true
 export const DEFAULT_MUSIC_ENABLED = true
 
-/** The two sound switches (Macpardy `SoundPlayer.effectsEnabled` / `musicEnabled`). */
+/** The sound settings (Macpardy `SoundPlayer`'s remembered values). */
 export interface SoundSettings {
   effectsEnabled(): boolean
   musicEnabled(): boolean
+  /** The board music; an unknown stored value falls back to the default. */
+  soundtrack(): Soundtrack
+  /** 0…1. */
+  musicVolume(): number
 }
 
 export function soundSettings(read: SettingsReader): SoundSettings {
@@ -259,5 +271,10 @@ export function soundSettings(read: SettingsReader): SoundSettings {
     effectsEnabled: () =>
       storedBoolean(read(SettingsKey.soundEffectsEnabled), DEFAULT_SOUND_EFFECTS_ENABLED),
     musicEnabled: () => storedBoolean(read(SettingsKey.musicEnabled), DEFAULT_MUSIC_ENABLED),
+    soundtrack: () => boardSoundtrack(read(SettingsKey.soundtrack)),
+    musicVolume: () => {
+      const stored = read(SettingsKey.musicVolume)
+      return typeof stored === 'number' ? clampMusicVolume(stored) : DEFAULT_MUSIC_VOLUME
+    },
   }
 }

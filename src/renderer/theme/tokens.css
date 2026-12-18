@@ -24,6 +24,15 @@
   --color-disconnected: var(--color-warning);
   --color-disconnected-tint: rgb(255 158 10 / 12%);
   --color-buzzed-tint: rgb(224 191 56 / 22%);
+  /* Sound menu and Settings › Sound (the soundtrack picker design). */
+  --color-popover-background: #0c2468;
+  --color-popover-border: #2a4ba8;
+  --color-row-selected: #12348a;
+  --color-divider-blue: #1e3c93;
+  --color-soundtrack-board-room: #2563eb;
+  --color-soundtrack-lounge-keys: #7c3aed;
+  --color-soundtrack-retro-arcade: #db2777;
+  --color-soundtrack-countdown-pulse: #0f766e;
 
   --font-family-base:
     system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, 'Helvetica Neue', Arial, sans-serif;
