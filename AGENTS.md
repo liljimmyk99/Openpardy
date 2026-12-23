@@ -32,6 +32,7 @@ and match them unless `PORTING.md` says otherwise.
 | [`docs/buzzer-protocol.md`](docs/buzzer-protocol.md), then `../Macpardy/docs/buzzer-protocol.md` | Touching the buzzer server, `buzzer.html`, or any WebSocket message |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | Changing buzzer log lines, the join address rule or anything a host would debug |
 | [`docs/releasing.md`](docs/releasing.md) | Touching `electron-builder.yml`, the icon, file associations or the CI / Release workflows |
+| [`docs/keyboard-shortcuts.md`](docs/keyboard-shortcuts.md) | Adding or changing a shortcut |
 | [`docs/sounds.md`](docs/sounds.md) | Touching sound effects, music or soundtracks |
 | [`docs/self-hosting.md`](docs/self-hosting.md), `../Macpardy-Buzzer-Server/README.md` | Touching the external server mode, the host token, or running the server for integration tests (`tests/e2e/externalServer.spec.ts`) |
 
@@ -114,7 +115,7 @@ SomeView/
   the Display animations setting and `prefers-reduced-motion`.
 - Keyboard shortcuts are defined once in `core/shortcuts/catalog.ts`. Menus and in-window key
   handlers read from it; never hard-code an accelerator or key combo elsewhere. When you add
-  or change one, update the shortcut tables in the docs and README.
+  or change one, update the tables in `docs/keyboard-shortcuts.md`.
 
 ### Strings and localization
 
