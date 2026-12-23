@@ -1,5 +1,6 @@
 // Board files written by Macpardy open in Openpardy, and what Openpardy writes back is
-// byte-identical (PORTING.md §4.1). Uses the built-in games (written by Macpardy) and any files
+// byte-identical (PORTING.md §4.1). Uses the built-in games (written by Macpardy, with the
+// round titles renamed) and any files
 // exported from Macpardy into tests/fixtures/macpardy/.
 
 import { readdir, readFile } from 'node:fs/promises'

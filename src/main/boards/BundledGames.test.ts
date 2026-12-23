@@ -64,6 +64,7 @@ describe('BundledGames', () => {
       expect(dailyDoubles, game.id).toEqual([1, 2, 0])
       for (const board of boards) {
         expect(board.title.trim(), game.id).not.toBe('')
+        expect(board.title, game.id).not.toContain('Macpardy')
         for (const question of board.categories.flatMap((c) => c.questions)) {
           expect(question.clue, game.id).not.toBe('')
           expect(question.response, game.id).not.toBe('')

@@ -281,7 +281,7 @@
       ],
       "id" : "8D215528-EC4A-441D-8571-C0EA56A6DA20",
       "round" : "macpardy",
-      "title" : "Macpardy"
+      "title" : "Openpardy"
     },
     {
       "categories" : [
@@ -564,7 +564,7 @@
       ],
       "id" : "4B1D621E-7F00-4E3B-B594-BDD69DAF564A",
       "round" : "doubleMacpardy",
-      "title" : "Double Macpardy"
+      "title" : "Double Openpardy"
     },
     {
       "categories" : [
@@ -585,7 +585,7 @@
       ],
       "id" : "3A2A166E-0763-4C34-BA39-0AF03D45D2CF",
       "round" : "finalMacpardy",
-      "title" : "Final Macpardy"
+      "title" : "Final Openpardy"
     }
   ],
   "formatVersion" : 2,
