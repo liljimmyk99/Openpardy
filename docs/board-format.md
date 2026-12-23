@@ -124,7 +124,7 @@ Macpardy, but keeps Macpardy's shape (`schemaVersion` 1, `savedAt`, `game`, `pha
 ## Built-in games
 
 The games in `resources/games/*.json` are plain `.json` boards in this same format, copied
-unchanged from Macpardy and read by the same loader as user files. They ship next to the app
+from Macpardy (with the round titles renamed to Openpardy) and read by the same loader as user files. They ship next to the app
 (`resources/games` in packaged builds). Editing one saves a copy (`Classic Game 1 copy.json`);
 the bundled file is never written. Auto-saves embed the whole board, so they don't depend on
 it.

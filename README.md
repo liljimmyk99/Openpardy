@@ -1,52 +1,118 @@
 <div align="center">
 
+<img src="build/icon.png" alt="Openpardy icon" width="128" height="128">
+
 # Openpardy
 
-**Host a Jeopardy-style trivia night from macOS, Windows or Linux. Teams buzz in from their phones.**
+**Host a Jeopardy-style trivia night from your computer. Teams buzz in from their phones.**
 
 [![CI](https://github.com/liljimmyk99/Openpardy/actions/workflows/ci.yml/badge.svg)](https://github.com/liljimmyk99/Openpardy/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/liljimmyk99/Openpardy?sort=semver)](https://github.com/liljimmyk99/Openpardy/releases/latest)
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)
-![Electron](https://img.shields.io/badge/Electron-TypeScript%20%2B%20React-47848f)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial-green.svg)](LICENSE)
+
+[**Download**](#install) · [Features](#features) · [Keyboard shortcuts](docs/keyboard-shortcuts.md) · [Contributing](CONTRIBUTING.md)
+
+<img src="docs/images/display-board.png" alt="The Display window mid-game: six categories, dollar values and three teams' scores" width="860">
 
 </div>
 
-Openpardy is a cross-platform port of [Macpardy](https://github.com/liljimmyk99/Macpardy), the
-native macOS app for running a Jeopardy-style game for a room of people. You run the game from
-a **Control** window, the room watches the **Display** window on a TV or projector, and teams
-buzz in from their phones through a web page the app serves on your network. No accounts, no
-backend, no internet needed.
+Put the board on the TV, keep the answers on your laptop, and turn every phone in the room into
+a buzzer. Openpardy runs the whole show: two rounds, Daily Doubles, a final wager, timers,
+scores and music. Players install nothing, and there are no accounts. A game on your own
+network doesn't need the internet.
 
-> **Status: early port.** You can build and edit boards in the board editor (or import a
-> CSV), then host a game on the Control and Display windows, with teams buzzing in from their
-> phones over your Wi-Fi or through a self-hosted buzzer server. Sound effects, board music and
-> Display animations play as in Macpardy, Settings has its Sound, Game and Buzzers tabs, and
-> the File, Edit, Game, Window and Help menus, the Keyboard Shortcuts window and the Logs window
-> (with Export Logs…) are in; see [`PORTING.md`](PORTING.md) for the plan and the parity checklist.
+## How a game works
 
-### Phone buzzers
+1. **Pick a board.** Play one of the three built-in games, or make your own.
+2. **Show the Display** on a TV or projector. You keep the **Control** window to yourself.
+3. **Teams scan the QR code**, pick their team and get a buzzer.
+4. **Play.** You open the clues and judge the answers. Openpardy handles the rest.
 
-When you open a game, Openpardy starts a small web server on your computer and shows a QR
-code and a 6-character Game PIN on the Control and Display windows. Players scan the code (or
-open the link and type the PIN), pick their team and get a big buzz button. The app decides
-who buzzed first, runs the response countdown on the phones, and takes Final Openpardy wagers
-and answers from them. Phones are optional: a team without one plays as before.
+## Features
 
-Phones must be on the same network as the computer. For players elsewhere, run the
-[self-hosted buzzer server](docs/self-hosting.md) and point Settings › Buzzers at it. If phones
-can't connect, see
-[`docs/troubleshooting.md`](docs/troubleshooting.md) (firewall prompts on Windows and Linux,
-guest Wi-Fi, Android Chrome's Nearby devices permission).
+### Two windows: one for the room, one for you
 
-## Contents
+The room sees the clue, the timer and the scores. You see the correct response, who buzzed
+first, and a button for right or wrong.
 
-- [Install](#install)
-- [Requirements](#requirements)
-- [Build and run](#build-and-run)
-- [Project layout](#project-layout)
-- [Keyboard shortcuts](#keyboard-shortcuts)
-- [Documentation](#documentation)
-- [License](#license)
+<table>
+  <tr>
+    <th width="50%">Control (your laptop)</th>
+    <th width="50%">Display (the TV)</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/control-clue.png" alt="The Control window during a clue, with the correct response, the timer and the team that buzzed first"></td>
+    <td><img src="docs/images/display-clue.png" alt="The Display window showing the same clue, the timer and the scores"></td>
+  </tr>
+</table>
+
+- Up to six teams, each with its own name and color
+- Daily Doubles are marked on your board only, with quick wager buttons
+- Undo and redo for score mistakes
+- Auto-save, so you can resume after a quit or a crash
+- [Keyboard shortcuts](docs/keyboard-shortcuts.md) for running the game without the mouse
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/control-board.png" alt="The host's board, with a Daily Double badge only the host can see"></td>
+    <td width="50%"><img src="docs/images/display-dd.png" alt="The Daily Double splash on the Display"></td>
+  </tr>
+</table>
+
+### Every phone is a buzzer
+
+Openpardy serves a small web page on your network. Players scan the code or type the Game PIN,
+and they're in. No app to install.
+
+<img src="docs/images/display-join.png" alt="The join screen on the Display, with a QR code, a Game PIN and each team's connection status" width="860">
+
+<table>
+  <tr>
+    <th width="25%">Pick a team</th>
+    <th width="25%">Buzz in</th>
+    <th width="25%">Beat the clock</th>
+    <th width="25%">Bet it all</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/phone-join.png" alt="Phone: the list of teams to join"></td>
+    <td><img src="docs/images/phone-buzz.png" alt="Phone: a big green BUZZ button"></td>
+    <td><img src="docs/images/phone-up.png" alt="Phone: You're up, with five seconds to answer"></td>
+    <td><img src="docs/images/phone-wager.png" alt="Phone: the final wager screen"></td>
+  </tr>
+</table>
+
+- The first buzz wins. In a near tie, the team with the lower score gets it
+- A wrong answer locks that team out and gives the others another chance
+- A phone that drops out gets its team back when it reconnects
+- No phones? Turn buzzers off and play out loud
+
+Phones need to be on the same network as your computer. For players elsewhere, run the optional
+[self-hosted buzzer server](docs/self-hosting.md). If a phone can't connect, see
+[troubleshooting](docs/troubleshooting.md). The phone page is shared with
+[Macpardy](https://github.com/liljimmyk99/Macpardy), which is why it carries that name.
+
+### Final Openpardy
+
+Teams wager and type their answers on their phones. Only you see them, until you put them on
+the big screen one team at a time.
+
+<img src="docs/images/display-final.png" alt="The Final Openpardy clue on the Display with the timer running" width="860">
+
+### Make your own boards
+
+Write categories and clues in the board editor, add pictures and choose the Daily Doubles.
+Prefer a spreadsheet? Fill in the [CSV template](docs/csv-import.md) and import it. Boards are
+files you can reuse and share, and boards made in Macpardy open as they are.
+
+<img src="docs/images/editor-clue.png" alt="The board editor with a clue open for editing" width="860">
+
+### Set the mood
+
+Choose from five board soundtracks and two for the final, or add an audio file of your own. Timers,
+team names, sound effects and Display animations are all in Settings.
+
+<img src="docs/images/settings.png" alt="Sound settings with the list of soundtracks and a volume slider" width="480">
 
 ## Install
 
@@ -73,116 +139,30 @@ Once installed, double-click a `.openpardy` or `.macpardy` board (or drop it on 
 to open it. Macpardy boards open as they are; see [`docs/releasing.md`](docs/releasing.md) for
 how the file types are registered on each OS.
 
-## Requirements
+## Documentation
 
-- [Node.js](https://nodejs.org/) 22 LTS (see [`.nvmrc`](.nvmrc))
-- [pnpm](https://pnpm.io/) 10, through Corepack: `corepack enable` (the version is pinned in
-  `package.json`)
-- On Linux, to run the e2e tests without a display: `xvfb-run`
+| For hosts | For developers |
+|---|---|
+| [Keyboard shortcuts](docs/keyboard-shortcuts.md) | [Contributing: build, run and test](CONTRIBUTING.md) |
+| [Phones that can't connect](docs/troubleshooting.md) | [Conventions](AGENTS.md) |
+| [Importing a CSV](docs/csv-import.md) | [Architecture and parity checklist](PORTING.md) |
+| [Self-hosted buzzer server](docs/self-hosting.md) | [Board file format](docs/board-format.md) |
+| [Sounds and soundtracks](docs/sounds.md) | [Buzzer protocol](docs/buzzer-protocol.md) |
+| | [Releasing](docs/releasing.md) |
 
-## Build and run
+Openpardy is an Electron, TypeScript and React port of
+[Macpardy](https://github.com/liljimmyk99/Macpardy), the native macOS app. To run it from source:
 
 ```sh
 corepack enable
 pnpm install
-pnpm dev            # run the app with hot reload
+pnpm dev
 ```
-
-| Command | What it does |
-|---|---|
-| `pnpm dev` | electron-vite dev: main, preload and renderer with HMR |
-| `pnpm build` | Build main, preload and renderer into `out/` |
-| `pnpm typecheck` | `tsc -b` over the core, node (main/preload) and web (renderer) projects |
-| `pnpm lint` | ESLint, including the layering and logging guardrails |
-| `pnpm format` / `pnpm format:check` | Prettier: rewrite / check formatting |
-| `pnpm test` | Vitest unit tests |
-| `pnpm test:e2e` | Build, then Playwright against the Electron app |
-| `pnpm dist` | Build an unsigned installer into `dist/`: dmg (macOS), nsis (Windows), AppImage and deb (Linux); see [`docs/releasing.md`](docs/releasing.md) |
-| `pnpm import:strings <Localizable.xcstrings>` | Merge Macpardy's strings into `locales/en.json` (keys kept, `{0}` placeholders, Openpardy names) |
-| `pnpm import:colors <Assets.xcassets>` | Regenerate Macpardy's color sets in `src/renderer/theme/tokens.css` |
-
-Before you open a pull request, run:
-
-```sh
-pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm test:e2e
-```
-
-CI runs the same steps on macOS, Windows and Linux for every pull request and attaches the
-installers to the run.
-
-Releases are cut by hand with the **Release** workflow; see
-[`docs/releasing.md`](docs/releasing.md).
-
-## Project layout
-
-```
-src/core/      pure TypeScript: game and buzzer rules, file formats (no Node, Electron or DOM)
-src/shared/    IPC contract types
-src/main/      Electron main process: windows, I/O, servers, persistence
-src/preload/   the typed `window.openpardy` bridge
-src/renderer/  React windows (Control, Display, …)
-locales/       user-facing strings
-tests/e2e/     Playwright tests against the built app
-```
-
-The layering is enforced by ESLint and separate tsconfigs. [`AGENTS.md`](AGENTS.md) has the
-full conventions.
-
-## Keyboard shortcuts
-
-Shortcuts use ⌘ on macOS and Ctrl on Windows and Linux. They are defined once in
-`src/core/shortcuts/catalog.ts`, and Help ▸ Keyboard Shortcuts (⌘/ or Ctrl+/, or the
-**Shortcuts** button in the Control toolbar) lists them all. Everything except the board's
-arrow keys and the editor's own keys is in a menu, so it works from any window; the **Game**
-menu greys out items that don't apply.
-
-| Keys | Action |
-|---|---|
-| ⌘N / Ctrl+N | File ▸ New Board (opens the board editor) |
-| ⌘O / Ctrl+O | File ▸ Import Board… (then Play or Edit); **Open Recent** lists the last 10 boards |
-| ⌘, / Ctrl+, | Settings (Sound, Game, Buzzers); Edit ▸ Settings… on Windows and Linux |
-| ⌘/ / Ctrl+/ | Keyboard Shortcuts window |
-| ⌥⌘L / Ctrl+Alt+L | Help ▸ Show Logs |
-| Arrow keys | Board: move the highlight (shown on the Display too) |
-| Return / Space | Board: open the highlighted clue |
-| ⌘B / Ctrl+B | Return to Board |
-| ⌘→ / Ctrl+Right | Next Round |
-| ⌘F / Ctrl+F | Final Openpardy |
-| ⌘R / Ctrl+R | Reveal Answer |
-| ⌘D / Ctrl+D | Show Display |
-| ⌘J / Ctrl+J | Show or hide the join screen (QR and PIN) on the Display |
-| ⇧⌘B / Ctrl+Shift+B | Open the Buzzers popover |
-| ⌘T / Ctrl+T | Start / pause the timer |
-| ⌘← / Ctrl+Left | Reset the timer |
-| ⌘− / Ctrl+− | Timer −5 s |
-| ⌘+ / Ctrl++ | Timer +5 s |
-| ⌘Z / Ctrl+Z | Edit ▸ Undo: the score change (Control) or the text being typed |
-| ⇧⌘Z / Ctrl+Shift+Z | Edit ▸ Redo |
-| ⌃⌘F / F11 | Enter or leave full screen (put the Display on the TV first) |
-
-In the board editor:
-
-| Keys | Action |
-|---|---|
-| ⌘S / Ctrl+S | Save Game (also while typing in a field) |
-| ⌘Z / Ctrl+Z | Undo the last edit (named, e.g. "Undo Edit Clue"); typing in one field within a second is one step |
-| ⇧⌘Z / Ctrl+Shift+Z | Redo |
-| Tab / Return | Clue → response; Return in the response closes the clue (Final: category → clue → response) |
-| Shift+Tab | Back to the previous field |
-| Esc | Close the clue editor |
-
-## Documentation
-
-- [`AGENTS.md`](AGENTS.md) (also read as `CLAUDE.md`): conventions for people and coding agents
-- [`PORTING.md`](PORTING.md): architecture, Swift → TypeScript mapping, phased plan, parity checklist
-- [`docs/troubleshooting.md`](docs/troubleshooting.md): phones that can't connect or keep dropping
-- [`docs/buzzer-protocol.md`](docs/buzzer-protocol.md): the built-in buzzer server, the vendored phone page and the host protocol
-- [`docs/self-hosting.md`](docs/self-hosting.md): connecting to a self-hosted buzzer server
-- [`docs/board-format.md`](docs/board-format.md), [`docs/csv-import.md`](docs/csv-import.md): board files and CSV import
-- [`docs/releasing.md`](docs/releasing.md): building installers, file associations, cutting a release
-- [Macpardy docs](https://github.com/liljimmyk99/Macpardy/tree/master/docs): the reference
-  behaviour until Openpardy's own docs are written
 
 ## License
 
-[MIT](LICENSE)
+[PolyForm Noncommercial 1.0.0](LICENSE). You can use, change and share Openpardy for any
+noncommercial purpose, such as a game night at home, at school or for a charity. Commercial use
+isn't covered. Version 1.0.0 was released under the MIT license and stays available under it.
+
+Openpardy is a fan project. It isn't affiliated with or endorsed by the makers of *Jeopardy!*

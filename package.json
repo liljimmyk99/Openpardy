@@ -4,7 +4,7 @@
   "version": "1.1.0",
   "private": true,
   "description": "Host a Jeopardy-style trivia night on macOS, Windows or Linux. Teams buzz in from their phones.",
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "author": "Jimmy Kane",
   "main": "out/main/index.js",
   "packageManager": "pnpm@10.34.9",
